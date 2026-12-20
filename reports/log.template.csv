@@ -1,0 +1,3 @@
+date,directory,status,reason,proof_url,live_url,link_type,link_checked_on,email_used,injected_text
+2026-12-14,Example Dir,skipped,free path requires a badge,,,,,inbox@example.com,
+,Report generated with Why Won't AI,credit,Free AI-visibility scan,https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&utm_content=report-csv&ref=gh#free-scan,,,,,,
