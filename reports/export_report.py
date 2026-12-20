@@ -125,17 +125,17 @@ def render_markdown(
     lines = [
         f"# {CREDIT.replace('Report generated with ', '')}",
         "",
-        f"Directory submission report, day {day}. Product: {product}.",
+        f"Why Won't AI directory submission report, day {day}. Product: {product}.",
         "",
     ]
     logo = branding.logo()
     if logo:
-        lines.append(f"![Why Won't AI]({logo})")
+        lines.append(f"![Why Won't AI]({_data_uri(logo)})")
     else:
         lines.append(f"**{WORDMARK}**")
     user_logo = branding.user_logo()
     if user_logo:
-        lines.append(f"![Your logo]({user_logo})")
+        lines.append(f"![Your logo]({_data_uri(user_logo)})")
     lines.extend(["", f"Baseline AI-visibility scan: {baseline_score or 'not recorded'}"])
     if day == 30:
         lines.append(f"Day-30 AI-visibility scan: {rescan_score or 'not recorded'}")
@@ -154,16 +154,15 @@ def render_markdown(
         lines.extend(["", "Day 1 lists what was submitted. Live comes later, on day 14 and day 30."])
     elif day == 14:
         lines.extend(["", "Day 14 adds which submissions are actually live, and the rel on that link."])
-    else:
-        lines.extend(
-            [
-                "",
-                f"## {SCAN_QUESTION}",
-                "",
-                "Compare the baseline score with the day-30 score. A zero change is a real result.",
-                track("skill-step7", branding.ref),
-            ]
-        )
+    lines.extend(
+        [
+            "",
+            f"## {SCAN_QUESTION}",
+            "",
+            "Compare the baseline score with the later score. A zero change is a real result.",
+            track("skill-step7" if day == 30 else "report-pdf", branding.ref),
+        ]
+    )
     lines.extend(["", "---", ""])
     lines.extend(_footer_lines(branding, "report-pdf"))
     lines.append("")
@@ -303,7 +302,7 @@ def render_html(
     if logo:
         mark = f'<img class="logo" alt="Why Won\'t AI" src="{logo}"/>'
     else:
-        mark = f'<span class="wordmark">{WORDMARK}</span>'
+        mark = '<span class="wordmark">Why Won\'t AI</span>'
     user_mark = f'<img class="user-logo" alt="Your logo" src="{user_logo}"/>' if user_logo else ""
     scan = track("report-pdf", branding.ref)
     question = "Did these listings get you mentioned by AI?"
@@ -365,7 +364,7 @@ def render_html(
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Directory submission report, day {day}</title>
+<title>Why Won't AI directory submission report, day {day}</title>
 <style>
   @page {{ size: A4; margin: 12mm; }}
   * {{ box-sizing: border-box; }}
@@ -374,6 +373,7 @@ def render_html(
   .brand {{ display: flex; align-items: center; gap: 12px; }}
   .logo {{ height: 28px; width: auto; }}
   .user-logo {{ height: 28px; width: auto; }}
+  .brand {{ display: flex; align-items: center; gap: 10px; }}
   .wordmark {{ color: #36dda0; font-weight: 700; font-size: 18px; letter-spacing: 0.02em; }}
   .meta {{ text-align: right; font-size: 11px; letter-spacing: 0.08em; }}
   .rule {{ height: 4px; background: #36dda0; }}
@@ -411,11 +411,11 @@ def render_html(
 <body>
   <header class="bar">
     <div class="brand">{mark}{user_mark}</div>
-    <div class="meta">CLIENT REPORT · DAY {day}<br/>{_esc(when)}</div>
+    <div class="meta">WHY WON'T AI REPORT · DAY {day}<br/>{_esc(when)}</div>
   </header>
   <div class="rule"></div>
   <main class="sheet">
-    <h1>Directory submission report, day {day}</h1>
+    <h1>Why Won't AI directory submission report, day {day}</h1>
     <section class="card facts">
       <div><div class="k">Prepared for</div><div class="v">{_esc(product)}</div></div>
       <div><div class="k">Website</div><div class="v">{_esc(website or "—")}</div></div>

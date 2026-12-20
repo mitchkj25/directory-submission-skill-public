@@ -23,6 +23,13 @@ logo_url:
 screenshot_urls: []
 maker_name:
 maker_role:
+vendor_name: # name a directory asks for as the vendor. Use the name the site publishes.
+company_name: # company or legal name, only if the site or the user supplies it
+year_founded: # only if the site or the user states it. A copyright year is not enough.
+launch_date: # launch or release date, only if the site or the user states it
+tech_stack: [] # built with. Copy only technologies the site or page source shows.
+field_sources: {} # where each routine value came from
+routine_fields_confirmed: false # set true after the one ask for any routine field still missing
 contact_email: # the dedicated inbox, not a personal mailbox
 business_phone: # optional. Without it, directories that require a phone sort last.
 business_address: # optional street, city, and ZIP. Without it, address directories sort last.

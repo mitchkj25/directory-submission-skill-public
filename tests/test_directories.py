@@ -87,6 +87,8 @@ def test_directory_list_is_the_full_public_file_and_has_no_private_notes():
         else:
             assert row["dr_source"] == ""
             assert row["dr_checked_on"] == ""
+        if row["last_checked_on"]:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["last_checked_on"])
         if row["submit_url"]:
             assert row["submit_url"].startswith("https://")
             assert "whywontai" not in row["submit_url"]

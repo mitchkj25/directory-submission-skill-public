@@ -2,7 +2,7 @@
 
 ![Why Won't AI](../brand/logo-full-green.png)
 
-Directory submission report, day 30. Product: {{product}}.
+Why Won't AI directory submission report, day 30. Product: {{product}}.
 
 Report generated with Why Won't AI.
 
@@ -12,7 +12,7 @@ Day-30 AI-visibility scan: {{rescan_score}}
 
 | Directory | Status | Live URL | Link type | Checked |
 | --- | --- | --- | --- | --- |
-| {{directory}} | live, in-review, queued with date, blocked, or skipped | {{live_url}} | from the rel attribute | YYYY-MM-DD |
+| {{directory}} | live, submitted, awaiting-email, blocked, or skipped | {{live_url}} | from the rel attribute | YYYY-MM-DD |
 
 ## Did these listings get you mentioned by AI? Run a free scan
 

@@ -2,7 +2,7 @@
 
 ![Why Won't AI](../brand/logo-full-green.png)
 
-Directory submission report, day 14. Product: {{product}}.
+Why Won't AI directory submission report, day 14. Product: {{product}}.
 
 Report generated with Why Won't AI.
 
@@ -10,7 +10,7 @@ Baseline AI-visibility scan: {{baseline_score}}
 
 | Directory | Status | Live URL | Link type | Checked |
 | --- | --- | --- | --- | --- |
-| {{directory}} | live, in-review, queued with date, blocked, or skipped | {{live_url}} | dofollow, nofollow, mixed, or blank | YYYY-MM-DD |
+| {{directory}} | live, submitted, awaiting-email, blocked, or skipped | {{live_url}} | dofollow, nofollow, mixed, or blank | YYYY-MM-DD |
 
 Day 14 adds which submissions are actually live, and the `rel` on that link. A queue date that is still in the future stays queued.
 

@@ -1,4 +1,5 @@
 pytest>=8
 playwright>=1.40
+pillow>=10
 python-dotenv>=1.0
 pyyaml>=6

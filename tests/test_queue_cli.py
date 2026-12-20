@@ -413,7 +413,10 @@ def test_report_separates_statuses_and_asks_for_the_day_30_scan(tmp_path: Path):
     record_outcome(queue, directory="Block Dir", status="blocked", reason="site error 500")
     text = render_report(queue)
     path = write_report(run, queue)
-    assert path.read_text(encoding="utf-8") == text
+    written = path.read_text(encoding="utf-8")
+    assert "Product:" in written
+    assert CREDIT in written
+    assert text.split("## Counts", 1)[1] == written.split("## Counts", 1)[1]
     assert "live: 1" in text
     assert "submitted: 1" in text
     assert "awaiting-email: 1" in text
@@ -421,14 +424,23 @@ def test_report_separates_statuses_and_asks_for_the_day_30_scan(tmp_path: Path):
     assert "skipped: 1" in text
     assert "blocked: 1" in text
     assert "https://live.example/northwind" in text
+    assert "opened listing" in text
     assert "https://submit.example/thanks" in text
     assert "Cloudflare Turnstile" in text
+    submitted_section = text.split("## Submitted and awaiting email", 1)[1].split("## Needs a person", 1)[0]
+    assert "Submit Dir" in submitted_section
+    assert "Mail Dir" in submitted_section
+    assert "Live Dir" not in submitted_section
     assert "Did these listings get you mentioned by AI?" in text
     assert "utm_content=skill-step7" in text
     assert CREDIT in text
+    assert text.startswith("# Why Won't AI")
+    assert "Why Won't AI directory submission report." in text
+    assert "whywontai.com" in text
+    assert "utm_content=report-csv" in text
     assert "Submitted is not live" in text
     # A submitted proof URL must not be listed as a live URL.
-    live_section = text.split("## Live listings", 1)[1].split("## Submitted and pending", 1)[0]
+    live_section = text.split("## Live listings", 1)[1].split("## Submitted and awaiting email", 1)[0]
     assert "https://submit.example/thanks" not in live_section
     assert main(["report", "--run", str(run)]) == 0
     assert (run / "report.md").is_file()
@@ -461,6 +473,128 @@ def test_phone_and_manual_review_rows_sort_after_ordinary_directories(tmp_path: 
         "Google Business Profile",
         "Crunchbase",
     ]
+
+
+def test_next_refuses_blank_routine_fields_until_they_are_confirmed(tmp_path: Path):
+    catalog = _write_catalog(tmp_path / "directories.csv", [_row("One", "one.example")])
+    intake = _intake(tmp_path / "intake.yml", draft=False)
+    run = tmp_path / "run"
+    init_queue(
+        run_dir=run,
+        directories=catalog,
+        intake_path=intake,
+        paid_mode=None,
+        skip_badges=True,
+        category="",
+        limit=None,
+        skip_domains=[],
+        product="",
+    )
+    assert main(["next", "--run", str(run), "--n", "1"]) == 1
+    filled = _intake(
+        intake,
+        draft=False,
+        vendor_name="Northwind Notes",
+        company_name="Northwind Notes",
+        year_founded="2024",
+        launch_date="2024-03-01",
+        tech_stack=["Python"],
+    )
+    assert filled == intake
+    assert main(["next", "--run", str(run), "--n", "1"]) == 0
+
+
+def test_init_refuses_a_draft_intake(tmp_path: Path):
+    catalog = _write_catalog(tmp_path / "directories.csv", [_row("One", "one.example")])
+    intake = tmp_path / "intake.yml"
+    intake.write_text("draft: true\nproduct_name: Northwind Notes\npaid_mode: false\n", encoding="utf-8")
+    with pytest.raises(QueueError, match="draft"):
+        init_queue(
+            run_dir=tmp_path / "run",
+            directories=catalog,
+            intake_path=intake,
+            paid_mode=None,
+            skip_badges=True,
+            category="",
+            limit=None,
+            skip_domains=[],
+            product="",
+        )
+    assert not (tmp_path / "run" / "queue.json").exists()
+
+
+def test_next_cli_flags_turnstile_and_report_does_not_treat_pending_as_submitted(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    catalog = _write_catalog(
+        tmp_path / "directories.csv",
+        [_row("Human Dir", "human.example", captcha="turnstile", notes="Captcha type: turnstile.")],
+    )
+    run = tmp_path / "run"
+    init_queue(
+        run_dir=run,
+        directories=catalog,
+        intake_path=None,
+        paid_mode=False,
+        skip_badges=True,
+        category="",
+        limit=None,
+        skip_domains=[],
+        product="Northwind Notes",
+    )
+    assert main(["next", "--run", str(run), "--n", "1"]) == 0
+    text = capsys.readouterr().out
+    assert "needs-human for CAPTCHA or Turnstile" in text
+    assert "stay pending until you record" in text
+    report = render_report(load_queue(run))
+    submitted = report.split("## Submitted and awaiting email", 1)[1].split("## Pending", 1)[0]
+    pending = report.split("## Pending", 1)[1].split("## Needs a person", 1)[0]
+    assert "Human Dir" not in submitted
+    assert "Human Dir" in pending
+    assert "Pending directories still in the queue: 1" in report
+    assert "They are not submitted." in report
+    assert report.startswith("# Why Won't AI")
+    assert CREDIT in report
+    assert "whywontai.com" in report
+
+
+def test_report_refreshes_the_product_name_from_a_corrected_intake(tmp_path: Path):
+    catalog = _write_catalog(tmp_path / "directories.csv", [_row("One", "one.example")])
+    intake = tmp_path / "intake.yml"
+    intake.write_text(
+        "draft: false\nproduct_name: Old Headline Name\nwebsite: https://northwind.example\npaid_mode: false\n",
+        encoding="utf-8",
+    )
+    run = tmp_path / "run"
+    init_queue(
+        run_dir=run,
+        directories=catalog,
+        intake_path=intake,
+        paid_mode=None,
+        skip_badges=True,
+        category="",
+        limit=None,
+        skip_domains=[],
+        product="",
+    )
+    intake.write_text(
+        "draft: false\nproduct_name: Northwind Notes\nwebsite: https://northwind.example\nbaseline_score: 9\npaid_mode: false\n",
+        encoding="utf-8",
+    )
+    assert main(["report", "--run", str(run), "--intake", str(intake)]) == 0
+    report = (run / "report.md").read_text(encoding="utf-8")
+    assert "Product: Northwind Notes." in report
+    assert "Old Headline Name" not in report
+    assert "Baseline AI-visibility scan: 9" in report
+    assert report.startswith("# Why Won't AI")
+    assert "![Why Won't AI](data:image/png;base64," in report
+    assert "logo-full-green.png" not in report
+    assert "The report branding stays Why Won't AI." not in report
+    assert "## Pending" in report
+    assert CREDIT in report
+    assert "utm_content=skill-step7" in report
+    assert "whywontai.com" in report
+    assert load_queue(run)["product"] == "Northwind Notes"
 
 
 def test_real_catalog_init_honors_limit(tmp_path: Path):
