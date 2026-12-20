@@ -30,7 +30,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 python3 intake/draft_from_site.py https://example.com --out intake.yml
 ```
 
-The draft copies only what is on the homepage, about page, and pricing page. Review it, set `contact_email` to the dedicated inbox for this product, keep `paid_mode: false`, and set `draft: false` before `queue_cli.py init`. A draft intake is refused. Do not commit the intake file.
+The draft copies only what is on the homepage, about page, pricing page, footer, and page source. That includes routine directory answers when the site states them: vendor name, company name, year founded, launch date, and tech stack, plus where each value came from. Review it, set `contact_email` to the dedicated inbox for this product, keep `paid_mode: false`, and set `draft: false` before `queue_cli.py init`. If a routine field is still blank, check the product site, then ask for every missing answer once before submissions. A draft intake is refused. Do not commit the intake file.
 
 ### 3. Initialize the queue and submit in signed-in Chrome
 

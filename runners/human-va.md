@@ -8,7 +8,7 @@ The Agency plan is the fit when one person runs this for several clients: [$299/
 
 1. Open the submit page in the CSV. If the page has moved, find the live submit URL and note the old one for an issue.
 2. Read pricing and terms. Confirm a free path, no required badge, no required link back, no upvote or comment chore.
-3. Fill only from the intake. Decline every upsell. Leave badge fields empty. Untick marketing boxes.
+3. Fill from the intake, the product website, and routine answers the owner supplied. Year founded, release date, built-with, vendor name, and company name are ordinary questions. Look them up. Do not skip the directory because the first draft omitted one. If a logo is rejected for size, resize the provided image and upload it again. If a required category has no exact match, pick the closest suitable option when one reasonably fits. Decline every upsell. Leave badge fields empty. Untick marketing boxes.
 4. Screenshot the confirmation, or screenshot the reason you skipped.
 5. Write the log row before you open the next directory: status, proof link, date, inbox used.
 6. Anything blocked goes to a needs-human note with the reason (captcha, phone, Google prompt, site error).

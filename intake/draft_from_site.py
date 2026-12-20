@@ -36,16 +36,31 @@ class _PageParser(HTMLParser):
         self.title_parts: list[str] = []
         self.in_title = False
         self.skip = 0
+        self.in_footer = False
+        self.in_jsonld = False
         self.metas: list[tuple[str, str, str]] = []
         self.links: list[tuple[str, str]] = []
         self.hrefs: list[str] = []
         self.images: list[tuple[str, str]] = []
         self.paragraphs: list[str] = []
+        self.text_parts: list[str] = []
+        self.footer_parts: list[str] = []
+        self.script_srcs: list[str] = []
+        self.jsonld_chunks: list[str] = []
         self._buf: list[str] = []
+        self._jsonld: list[str] = []
         self._capture = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = {key: value or "" for key, value in attrs}
+        if tag == "footer":
+            self.in_footer = True
+        if tag == "script":
+            if attr.get("src"):
+                self.script_srcs.append(attr["src"])
+            if "ld+json" in attr.get("type", "").lower():
+                self.in_jsonld = True
+                self._jsonld = []
         if tag in {"script", "style", "noscript"}:
             self.skip += 1
         if tag == "title":
@@ -54,6 +69,8 @@ class _PageParser(HTMLParser):
             self.metas.append((attr.get("name", ""), attr.get("property", ""), attr.get("content", "")))
         if tag == "link":
             self.links.append((attr.get("rel", ""), attr.get("href", "")))
+            if attr.get("href"):
+                self.script_srcs.append(attr["href"])
         if tag == "a" and attr.get("href"):
             self.hrefs.append(attr["href"])
             if attr["href"].startswith("mailto:"):
@@ -74,6 +91,14 @@ class _PageParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == "title":
             self.in_title = False
+        if tag == "footer":
+            self.in_footer = False
+        if tag == "script" and self.in_jsonld:
+            chunk = "".join(self._jsonld).strip()
+            if chunk:
+                self.jsonld_chunks.append(chunk)
+            self.in_jsonld = False
+            self._jsonld = []
         if tag in {"script", "style", "noscript"} and self.skip:
             self.skip -= 1
         if tag in {"p", "h1", "h2", "li"} and self._capture:
@@ -84,10 +109,17 @@ class _PageParser(HTMLParser):
             self._buf = []
 
     def handle_data(self, data: str) -> None:
+        if self.in_jsonld:
+            self._jsonld.append(data)
         if self.in_title and self.skip == 0:
             self.title_parts.append(data)
         if self.skip:
             return
+        cleaned = " ".join(data.split())
+        if cleaned:
+            self.text_parts.append(cleaned)
+            if self.in_footer:
+                self.footer_parts.append(cleaned)
         if self._capture:
             self._buf.append(data)
 
@@ -168,10 +200,11 @@ def _grounded(value: str, corpus: str) -> bool:
 
 
 def discover_urls(home: str, html: str) -> list[str]:
-    """Homepage plus one about page and one pricing page, same host only."""
+    """Homepage plus about, pricing, and one legal or company page, same host only."""
     parsed = parse_html(html)
     about = ""
     pricing = ""
+    legal = ""
     for href in parsed.hrefs:
         absolute = _abs(home, href)
         if not absolute or not _same_host(absolute, home):
@@ -181,16 +214,18 @@ def discover_urls(home: str, html: str) -> list[str]:
             about = absolute
         if not pricing and any(token in path for token in ("/pricing", "/plans", "/price")):
             pricing = absolute
+        if not legal and any(token in path for token in ("/legal", "/imprint", "/impressum", "/terms")):
+            legal = absolute
     origin = f"{urlparse(home).scheme}://{urlparse(home).netloc}"
     if not about:
         about = origin + "/about"
     if not pricing:
         pricing = origin + "/pricing"
     urls = [home]
-    for extra in (about, pricing):
-        if extra not in urls:
+    for extra in (about, pricing, legal):
+        if extra and extra not in urls:
             urls.append(extra)
-    return urls[:3]
+    return urls[:4]
 
 
 def _emails(parsed: _PageParser) -> str:
@@ -284,6 +319,168 @@ def _pricing_sentence(parsed: _PageParser | None) -> str:
     return ""
 
 
+ROUTINE_FIELDS = ("vendor_name", "company_name", "year_founded", "launch_date", "tech_stack")
+_FOUNDED = re.compile(
+    r"\b(?:founded|established|started)\s+(?:in\s+)?((?:19|20)\d{2})\b",
+    re.I,
+)
+_LAUNCHED = re.compile(
+    r"\b(?:launched|released|release date|launch date)\s*(?:on|:)?\s+"
+    r"((?:19|20)\d{2}-\d{2}-\d{2}|"
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+    r"\s+\d{1,2},?\s+(?:19|20)\d{2}|"
+    r"(?:19|20)\d{2})\b",
+    re.I,
+)
+_COPYRIGHT_NAME = re.compile(
+    r"(?:©|&copy;|copyright)\s*(?:(?:19|20)\d{2}\s*[-–]\s*)?(?:19|20)\d{2}\s+([A-Z][A-Za-z0-9&.,'’ -]{1,60})",
+    re.I,
+)
+_TECH_ASSETS = (
+    ("/_next/", "Next.js"),
+    ("next/dist", "Next.js"),
+    ("react", "React"),
+    ("vue", "Vue"),
+    ("nuxt", "Nuxt"),
+    ("svelte", "Svelte"),
+    ("angular", "Angular"),
+    ("tailwind", "Tailwind CSS"),
+    ("vite", "Vite"),
+    ("wp-content", "WordPress"),
+    ("shopify", "Shopify"),
+    ("webflow", "Webflow"),
+    ("framer", "Framer"),
+)
+
+
+def _page_label(url: str, home: str) -> str:
+    if url.rstrip("/") == home.rstrip("/"):
+        return "homepage"
+    path = urlparse(url).path.lower()
+    if any(token in path for token in ("/about", "/company")):
+        return "about page"
+    if any(token in path for token in ("/pricing", "/plans", "/price")):
+        return "pricing page"
+    if any(token in path for token in ("/legal", "/imprint", "/impressum", "/terms")):
+        return "legal page"
+    return path or "page"
+
+
+def _jsonld_org_name(chunks: list[str]) -> str:
+    for chunk in chunks:
+        try:
+            loaded = json.loads(chunk)
+        except json.JSONDecodeError:
+            continue
+        nodes = loaded if isinstance(loaded, list) else [loaded]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            graph = node.get("@graph")
+            candidates = graph if isinstance(graph, list) else [node]
+            for item in candidates:
+                if not isinstance(item, dict):
+                    continue
+                kind = item.get("@type")
+                kinds = kind if isinstance(kind, list) else [kind]
+                if not any(str(value).lower() == "organization" for value in kinds):
+                    continue
+                name = " ".join(str(item.get("name") or "").split())
+                if name:
+                    return name
+    return ""
+
+
+def _tech_from_source(parsed: _PageParser, html: str) -> list[str]:
+    """Name a technology only when the page source itself shows it."""
+    found: list[str] = []
+    generator = _meta(parsed, name="generator")
+    if generator:
+        found.append(" ".join(generator.split()))
+    assets = " ".join(parsed.script_srcs).lower()
+    source = html.lower()
+    path_only = {"/_next/", "next/dist", "wp-content"}
+    for needle, label in _TECH_ASSETS:
+        if label in found:
+            continue
+        haystack = source if needle in path_only else assets
+        if needle not in haystack:
+            continue
+        if needle == "react" and not re.search(r"(?:/|\\)react(?:[./-]|$)|react(?:\.production|\.development|dom)", assets):
+            continue
+        if needle == "vue" and not re.search(r"(?:/|\\)vue(?:[./-]|$)|vue(?:\.runtime|\.global)", assets):
+            continue
+        if needle == "vite" and not re.search(r"(?:/|\\)vite(?:[./-]|$)|@vite", assets):
+            continue
+        found.append(label)
+    return found[:8]
+
+
+def _routine_fields(home: str, pages: dict[str, str]) -> dict:
+    """Copy routine directory answers that the public pages actually state."""
+    vendor = ""
+    company = ""
+    year = ""
+    launch = ""
+    tech: list[str] = []
+    sources: dict[str, str] = {}
+    for url, html in pages.items():
+        parsed = parse_html(html)
+        label = _page_label(url, home)
+        visible = " ".join(parsed.text_parts)
+        footer = " ".join(parsed.footer_parts)
+        org = _jsonld_org_name(parsed.jsonld_chunks)
+        site_name = _meta(parsed, prop="og:site_name") or _meta(parsed, name="application-name")
+        copyright_match = _COPYRIGHT_NAME.search(footer or visible)
+        copyright_name = " ".join(copyright_match.group(1).split()).strip(" .,") if copyright_match else ""
+        if not vendor:
+            if org:
+                vendor = org
+                sources["vendor_name"] = f"{label} page source, schema.org Organization name"
+            elif site_name:
+                vendor = site_name
+                sources["vendor_name"] = f"{label} og:site_name"
+            elif copyright_name:
+                vendor = copyright_name
+                sources["vendor_name"] = f"{label} footer copyright"
+        if not company:
+            if org:
+                company = org
+                sources["company_name"] = f"{label} page source, schema.org Organization name"
+            elif copyright_name:
+                company = copyright_name
+                sources["company_name"] = f"{label} footer copyright"
+            elif site_name:
+                company = site_name
+                sources["company_name"] = f"{label} og:site_name"
+        if not year:
+            founded = _FOUNDED.search(visible) or _FOUNDED.search(footer)
+            if founded:
+                year = founded.group(1)
+                where = "footer" if footer and _FOUNDED.search(footer) else "page text"
+                sources["year_founded"] = f"{label} {where}: {founded.group(0)}"
+        if not launch:
+            released = _LAUNCHED.search(visible) or _LAUNCHED.search(footer)
+            if released:
+                launch = " ".join(released.group(1).split())
+                where = "footer" if footer and _LAUNCHED.search(footer) else "page text"
+                sources["launch_date"] = f"{label} {where}: {released.group(0)}"
+        for item in _tech_from_source(parsed, html):
+            if item not in tech:
+                tech.append(item)
+                sources.setdefault("tech_stack", f"{label} page source")
+    if tech and "tech_stack" not in sources:
+        sources["tech_stack"] = "page source"
+    return {
+        "vendor_name": vendor,
+        "company_name": company or vendor,
+        "year_founded": year,
+        "launch_date": launch,
+        "tech_stack": tech,
+        "field_sources": sources,
+    }
+
+
 def extract_intake(home: str, pages: dict[str, str]) -> dict:
     """Pull only strings that appear on the fetched pages."""
     home_html = pages.get(home, "")
@@ -311,6 +508,13 @@ def extract_intake(home: str, pages: dict[str, str]) -> dict:
             pricing_html = html
             break
     logo = _logo(home_page, home)
+    routine = _routine_fields(home, pages)
+    if routine["company_name"] and not routine["vendor_name"]:
+        routine["vendor_name"] = routine["company_name"]
+        routine["field_sources"]["vendor_name"] = routine["field_sources"].get("company_name", "")
+    if routine["vendor_name"] and not routine["company_name"]:
+        routine["company_name"] = routine["vendor_name"]
+        routine["field_sources"]["company_name"] = routine["field_sources"].get("vendor_name", "")
     return {
         "draft": True,
         "product_name": name if name and (_grounded(name, corpus) or name in {og_title, title}) else "",
@@ -325,6 +529,12 @@ def extract_intake(home: str, pages: dict[str, str]) -> dict:
         "screenshot_urls": _screenshots(home_page, home, logo),
         "maker_name": "",
         "maker_role": "",
+        "vendor_name": routine["vendor_name"],
+        "company_name": routine["company_name"],
+        "year_founded": routine["year_founded"],
+        "launch_date": routine["launch_date"],
+        "tech_stack": routine["tech_stack"],
+        "field_sources": routine["field_sources"],
         "contact_email": _emails(home_page),
         "business_phone": "",
         "business_address": {"street": "", "city": "", "zip": ""},
@@ -443,6 +653,24 @@ def render_yaml(intake: dict) -> str:
         lines.append("screenshot_urls: [] # TODO screenshot URLs if the site shows them")
     lines.append(_line("maker_name", intake.get("maker_name") or "", "maker name"))
     lines.append(_line("maker_role", intake.get("maker_role") or "", "maker role"))
+    lines.append(_line("vendor_name", intake.get("vendor_name") or "", "vendor name the site publishes"))
+    lines.append(_line("company_name", intake.get("company_name") or "", "company name the site publishes"))
+    lines.append(_line("year_founded", str(intake.get("year_founded") or ""), "year founded, only if the site states it"))
+    lines.append(_line("launch_date", str(intake.get("launch_date") or ""), "launch or release date, only if the site states it"))
+    stack = intake.get("tech_stack") or []
+    if stack:
+        lines.append("tech_stack:")
+        lines.extend(f"  - {_quote(str(item))}" for item in stack)
+    else:
+        lines.append("tech_stack: [] # TODO built-with tools only if the page source shows them")
+    sources = intake.get("field_sources") or {}
+    if sources:
+        lines.append("field_sources:")
+        for key in ROUTINE_FIELDS:
+            if sources.get(key):
+                lines.append(f"  {key}: {_quote(str(sources[key]))}")
+    else:
+        lines.append("field_sources: {} # TODO where each routine value was found")
     lines.append(_line("contact_email", intake.get("contact_email") or "", "public contact email, or your dedicated inbox"))
     lines.append(_line("business_phone", intake.get("business_phone") or "", "optional business phone"))
     lines.append("business_address:")

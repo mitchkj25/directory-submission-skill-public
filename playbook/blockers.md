@@ -25,6 +25,9 @@ Do not call an API a directory advertises "for agents" unless the human asked fo
 | Google sign-in | Use the Google account already signed in to the founder's Chrome profile. A 2FA or phone prompt still goes to the human. See `email-setup.md`. |
 | Phone number required | Skip. Do not use a personal or virtual number to get around it. |
 | Site error (403, 429, 500, upload failure) | Retry once the same day, then once a week. Log the exact error. Stop after three tries. |
+| Logo or screenshot rejected for dimensions | Resize the provided image to the stated maximum and upload it again. Do not skip the directory for a size limit that resizing fixes. |
+| Required year founded, release date, built-with, vendor, or company name missing from the intake | Check the product website and page source. If it is still missing, ask the user once with the other missing routine fields. Do not mark the directory skipped or needs-human only because the first draft omitted that field. |
+| Incomplete listing, such as a created project that is not finished | Reopen that listing and fill the missing fields when the answers are available. Do not create a second listing. |
 | Moved or dead submit page | Verify the submit URL on the live site, not from the CSV. Mark the row stale and open an issue. |
 | "Are you an AI?" | Answer truthfully or stop. Never claim to be a human maker. If the site routes agents to a paid path, skip. |
 | Someone else's session is already signed in | Leave it alone. Do not submit under another account. |

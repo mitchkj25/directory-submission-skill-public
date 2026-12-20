@@ -114,6 +114,45 @@ def intake_is_draft(intake: dict[str, Any]) -> bool:
     return bool(raw)
 
 
+ROUTINE_FIELDS = ("vendor_name", "company_name", "year_founded", "launch_date", "tech_stack")
+
+
+def _routine_blank(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, (list, tuple, dict)):
+        return len(value) == 0
+    return False
+
+
+def missing_routine_fields(intake: dict[str, Any]) -> list[str]:
+    """Routine directory answers that are still blank after drafting."""
+    missing = [field for field in ROUTINE_FIELDS if _routine_blank(intake.get(field))]
+    if "launch_date" in missing and not _routine_blank(intake.get("release_date")):
+        missing.remove("launch_date")
+    return missing
+
+
+def routine_fields_confirmed(intake: dict[str, Any]) -> bool:
+    raw = intake.get("routine_fields_confirmed")
+    if isinstance(raw, str):
+        return raw.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(raw)
+
+
+def require_routine_fields(intake: dict[str, Any]) -> None:
+    missing = missing_routine_fields(intake)
+    if missing and not routine_fields_confirmed(intake):
+        listed = ", ".join(missing)
+        raise QueueError(
+            "Routine intake fields are still blank: "
+            f"{listed}. Check the product website, then ask the user once for every missing answer. "
+            "Set routine_fields_confirmed: true only after that ask. Do not invent a value."
+        )
+
+
 def paid_mode_enabled(intake: dict[str, Any], override: bool | None = None) -> bool:
     if override is not None:
         return override
@@ -837,9 +876,20 @@ def main(argv: list[str] | None = None) -> int:
             pending = len(pending_items(queue))
             print(f"Wrote {run_paths(Path(args.out))['queue']}")
             print(f"{pending} directories queued. paid_mode={'on' if queue['paid_mode'] else 'off'}.")
+            if args.intake:
+                missing = missing_routine_fields(load_intake(Path(args.intake)))
+                if missing:
+                    print(
+                        "Routine fields still blank: "
+                        + ", ".join(missing)
+                        + ". Check the product website and ask the user once before submissions."
+                    )
             return 0
         if args.command == "next":
             queue = load_queue(Path(args.run))
+            intake_raw = str(queue.get("intake") or "").strip()
+            if intake_raw and Path(intake_raw).is_file():
+                require_routine_fields(load_intake(Path(intake_raw)))
             batch = next_batch(queue, args.n)
             remaining_after = max(0, len(pending_items(queue)) - len(batch))
             if args.json:

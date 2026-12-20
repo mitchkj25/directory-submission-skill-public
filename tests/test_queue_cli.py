@@ -475,6 +475,35 @@ def test_phone_and_manual_review_rows_sort_after_ordinary_directories(tmp_path: 
     ]
 
 
+def test_next_refuses_blank_routine_fields_until_they_are_confirmed(tmp_path: Path):
+    catalog = _write_catalog(tmp_path / "directories.csv", [_row("One", "one.example")])
+    intake = _intake(tmp_path / "intake.yml", draft=False)
+    run = tmp_path / "run"
+    init_queue(
+        run_dir=run,
+        directories=catalog,
+        intake_path=intake,
+        paid_mode=None,
+        skip_badges=True,
+        category="",
+        limit=None,
+        skip_domains=[],
+        product="",
+    )
+    assert main(["next", "--run", str(run), "--n", "1"]) == 1
+    filled = _intake(
+        intake,
+        draft=False,
+        vendor_name="Northwind Notes",
+        company_name="Northwind Notes",
+        year_founded="2024",
+        launch_date="2024-03-01",
+        tech_stack=["Python"],
+    )
+    assert filled == intake
+    assert main(["next", "--run", str(run), "--n", "1"]) == 0
+
+
 def test_init_refuses_a_draft_intake(tmp_path: Path):
     catalog = _write_catalog(tmp_path / "directories.csv", [_row("One", "one.example")])
     intake = tmp_path / "intake.yml"
