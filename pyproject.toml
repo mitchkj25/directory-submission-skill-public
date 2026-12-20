@@ -1,0 +1,14 @@
+[project]
+name = "directory-submission-skill"
+version = "0.1.0"
+description = "Honest directory submissions for one product, with a report that separates submitted from live."
+requires-python = ">=3.11"
+dependencies = ["fpdf2>=2.7"]
+
+[project.optional-dependencies]
+runner = ["playwright>=1.40"]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "paid-mode", "runners/openrouter", "reports", "intake"]

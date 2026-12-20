@@ -1,0 +1,10 @@
+.env
+runs/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+paid-ledger.csv
+spend-log.csv
+screenshots/
+.DS_Store
