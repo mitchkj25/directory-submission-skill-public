@@ -1,0 +1,18 @@
+# Paid directories are off until you change `enabled` to true.
+# This file holds caps and merchant rules. It never holds a card number,
+# expiry, or CVC. Put the real limit on the card at the issuer.
+
+paid_mode:
+  enabled: false
+  total_budget_usd: 150
+  max_per_listing_usd: 60
+  max_submissions: 4
+  one_time_only: true
+  criteria:
+    min_dr: 50
+    require_dofollow: true
+    niches: [ai-tools, saas, seo]
+    exclude: [badge_required, reciprocal_link, listicle, pay_per_click]
+  approval: every_charge
+  price_drift_tolerance_pct: 10
+  approved_domains: []
