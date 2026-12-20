@@ -2,6 +2,8 @@
 
 Corrections are welcome. A change to `directories/directories.csv` needs a link to the page that shows the fact: the submit page, the pricing page, or the listing where you read `rel`.
 
+Run `python3 directories/lint_directories.py` before you open a pull request that changes the list. It must report 0 errors.
+
 ## What to include
 
 - The directory name and domain.

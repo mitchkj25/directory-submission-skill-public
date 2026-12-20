@@ -111,3 +111,51 @@ def test_next_shows_wait_and_ai_warning():
     text = queue_cli.format_next_text([{"name": "W", "typical_wait": "5 days", "hidden_ai_instructions": "yes"}], 0)
     assert "stated wait: 5 days" in text
     assert "text addressed to AI" in text
+
+
+def test_doctor_catches_errors_and_passes_example():
+    bad = {"draft": True, "one_line": "x" * 120, "do_not_say": ["fastest"], "description_short": "The fastest notes app"}
+    errors, _ = queue_cli.doctor(bad)
+    text = " ".join(errors)
+    assert "draft is true" in text
+    assert "one_line is 120 characters" in text
+    assert "do_not_say claim" in text
+    example = queue_cli.load_intake(ROOT / "intake" / "intake.example.md")
+    errors, _ = queue_cli.doctor(example)
+    assert errors == []
+
+
+def test_link_type_rules():
+    assert queue_cli.link_type_from_rels(["noopener noreferrer"]) == "dofollow"
+    assert queue_cli.link_type_from_rels(["nofollow"]) == "nofollow"
+    assert queue_cli.link_type_from_rels(["ugc", ""]) == "mixed"
+
+
+def test_verify_reads_rel_on_product_link(monkeypatch):
+    monkeypatch.setattr(queue_cli, "today", lambda: "2026-12-20")
+    queue = {
+        "website": "https://northwind.example",
+        "items": [
+            {"name": "A", "status": "live", "live_url": "https://dir.test/p/1"},
+            {"name": "B", "status": "live", "live_url": "https://dir.test/p/2"},
+            {"name": "C", "status": "submitted"},
+        ],
+    }
+    pages = {
+        "https://dir.test/p/1": '<a href="https://www.northwind.example/?ref=dir" rel="nofollow noopener">Visit</a>',
+        "https://dir.test/p/2": '<a href="https://other.test">Other</a>',
+    }
+    results = queue_cli.verify_live(queue, pages.__getitem__)
+    assert queue["items"][0]["link_type"] == "nofollow"
+    assert queue["items"][0]["link_checked_on"] == "2026-12-20"
+    assert "no link to the product site" in results[1]["result"]
+    assert len(results) == 2
+
+
+def test_directory_csv_passes_lint():
+    sys.path.insert(0, str(ROOT / "directories"))
+    import lint_directories
+
+    rows = queue_cli.load_directories(queue_cli.DEFAULT_DIRECTORIES)
+    errors, _ = lint_directories.lint(rows)
+    assert errors == []

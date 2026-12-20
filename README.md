@@ -8,6 +8,11 @@ The method, the directory list, and the report format are free. An updated, live
 
 A live headless pilot across 66 directories showed that Google OAuth, Cloudflare Turnstile or CAPTCHAs, and account walls stop headless runners on about 60% or more of directories. The default path is therefore your own signed-in Chrome session, driven by Claude Code, Cursor, Codex, Grok Bot, or any browser-capable AI agent. Google OAuth can use the login already in that profile. Account ownership stays with the founder. When a directory needs a sign-in, a CAPTCHA, or a 2FA or phone code, the agent brings that tab to the front, you do that one step, and the agent finishes the submission. Only a paid upgrade stops for your approval.
 
+## Install as an agent skill
+
+- **Claude Code:** copy this repo to `~/.claude/skills/directory-submission/`, or clone it there. Claude Code finds `SKILL.md` and runs the skill when you ask it to list your product on directories.
+- **Cursor, Codex, or any other agent:** point it at `SKILL.md` and your intake file.
+
 ## Quickstart
 
 From a clone of this repo:
@@ -38,6 +43,8 @@ The draft copies only what is on the homepage, about page, pricing page, footer,
 python3 queue_cli.py init --intake intake.yml --out runs/your-product/
 python3 queue_cli.py next --run runs/your-product/ --n 15
 ```
+
+Run `python3 queue_cli.py doctor --intake intake.yml` first. It finds intake problems before the first directory.
 
 `init` writes `runs/your-product/queue.json` and `log.csv` from `directories/directories.csv`. Paid-only rows stay out while `paid_mode` is false. Badge-required rows stay out unless you pass `--include-badge`. `--no-badge` is already the default. Optional filters: `--category`, `--limit`, `--skip-domains`.
 

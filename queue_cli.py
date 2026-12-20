@@ -468,7 +468,7 @@ def write_log(run_dir: Path, queue: dict[str, Any]) -> None:
                     "proof_url": item.get("proof_url") or "",
                     "live_url": item.get("live_url") or "",
                     "link_type": item.get("link_type") or "",
-                    "link_checked_on": item.get("recorded_on") if item.get("link_type") else "",
+                    "link_checked_on": (item.get("link_checked_on") or item.get("recorded_on")) if item.get("link_type") else "",
                     "email_used": item.get("email_used") or "",
                     "injected_text": item.get("injected_text") or "",
                     "hidden_ai_instructions": item.get("hidden_ai_instructions") or "",
@@ -909,13 +909,145 @@ def export_updates(run_dir: Path, queue: dict[str, Any]) -> Path:
                     "reason": item.get("reason") or "",
                     "live_url": item.get("live_url") or "",
                     "link_type": item.get("link_type") or "",
-                    "link_checked_on": item.get("recorded_on") if item.get("link_type") else "",
+                    "link_checked_on": (item.get("link_checked_on") or item.get("recorded_on")) if item.get("link_type") else "",
                     "hidden_ai_instructions": item.get("hidden_ai_instructions") or "",
                     "injected_text": item.get("injected_text") or "",
                     "recorded_on": item.get("recorded_on") or "",
                 }
             )
     return path
+
+
+FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "proton.me", "protonmail.com"}
+LENGTH_LIMITS = {"one_line": 100, "description_short": 160}
+REQUIRED_TEXT = ("product_name", "website", "one_line", "description_short", "contact_email", "logo_url")
+
+
+def doctor(intake: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Find intake problems before the first directory. Errors stop a run. Warnings do not."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    if intake_is_draft(intake):
+        errors.append("draft is true. Review the intake and set draft: false.")
+    for field in REQUIRED_TEXT:
+        if _routine_blank(intake.get(field)):
+            errors.append(f"{field} is blank. Almost every directory asks for it.")
+    for field, limit in LENGTH_LIMITS.items():
+        value = str(intake.get(field) or "")
+        if len(value) > limit:
+            errors.append(f"{field} is {len(value)} characters. Keep it at {limit} or fewer.")
+    website = str(intake.get("website") or "").strip()
+    if website and not website.lower().startswith("https://"):
+        warnings.append("website does not start with https://. Some directories reject http.")
+    for field in ("logo_url", "video_url"):
+        value = str(intake.get(field) or "").strip()
+        if value and not _looks_like_url(value):
+            errors.append(f"{field} is not an http or https URL.")
+    shots = _as_list(intake.get("screenshot_urls"))
+    for value in shots:
+        if value and not _looks_like_url(value):
+            errors.append(f"screenshot URL is not an http or https URL: {value}")
+    if not shots:
+        warnings.append("screenshot_urls is empty. Many directories require one screenshot.")
+    email = str(intake.get("contact_email") or "").strip().lower()
+    if email and email.split("@")[-1] in FREE_MAIL:
+        warnings.append(
+            "contact_email is a free mail address. Some directories reject it. "
+            "A dedicated inbox on the product domain works best."
+        )
+    copy = " ".join(str(intake.get(field) or "") for field in ("one_line", "description_short", "description_long")).lower()
+    for claim in _as_list(intake.get("do_not_say")):
+        if claim.strip() and claim.strip().lower() in copy:
+            errors.append(f"The copy contains a do_not_say claim: {claim!r}.")
+    missing = missing_routine_fields(intake)
+    if missing and not routine_fields_confirmed(intake):
+        errors.append("Routine fields are blank without confirmation: " + ", ".join(missing) + ".")
+    if _routine_blank(intake.get("baseline_score")):
+        warnings.append("baseline_score is blank. Run the free scan first, so day 30 has a before and after.")
+    extra = missing_extra_fields(intake)
+    if extra:
+        warnings.append("Optional fields are blank: " + ", ".join(extra) + ". Ask for them once.")
+    if paid_mode_enabled(intake):
+        warnings.append("paid_mode is on. Every charge still needs the user's approval.")
+    return errors, warnings
+
+
+def _anchor_links(html: str) -> list[tuple[str, str]]:
+    """Every anchor href and rel on a page. Standard library only."""
+    from html.parser import HTMLParser
+
+    links: list[tuple[str, str]] = []
+
+    class _Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):  # type: ignore[override]
+            if tag != "a":
+                return
+            values = {key: value or "" for key, value in attrs}
+            if values.get("href"):
+                links.append((values["href"], values.get("rel", "")))
+
+    parser = _Parser(convert_charrefs=True)
+    parser.feed(html or "")
+    parser.close()
+    return links
+
+
+def _host(url: str) -> str:
+    from urllib.parse import urlparse
+
+    return urlparse(url).netloc.lower().split(":")[0].removeprefix("www.")
+
+
+def link_type_from_rels(rels: list[str]) -> str:
+    """Rules from directories/SCHEMA.md. noopener or noreferrer alone is dofollow."""
+    kinds = set()
+    for rel in rels:
+        words = set(rel.lower().split())
+        kinds.add("nofollow" if words & {"nofollow", "ugc", "sponsored"} else "dofollow")
+    if not kinds:
+        return ""
+    return kinds.pop() if len(kinds) == 1 else "mixed"
+
+
+def verify_live(queue: dict[str, Any], getter, website: str = "") -> list[dict[str, str]]:
+    """Open each live URL, find the link to the product site, and read its rel."""
+    from urllib.parse import urljoin
+
+    target = _host(website or str(queue.get("website") or ""))
+    results: list[dict[str, str]] = []
+    for item in queue.get("items") or []:
+        if item.get("status") != "live" or not item.get("live_url"):
+            continue
+        url = str(item["live_url"])
+        name = item.get("name") or ""
+        try:
+            html = getter(url)
+        except Exception as exc:  # a network error stays in the result, not in the queue
+            results.append({"name": name, "result": f"fetch failed: {exc.__class__.__name__}. Check it in Chrome."})
+            continue
+        rels = [rel for href, rel in _anchor_links(html) if target and _host(urljoin(url, href)) == target]
+        if not rels:
+            results.append(
+                {
+                    "name": name,
+                    "result": "no link to the product site in the page HTML. "
+                    "The page may load it with JavaScript. Check it in Chrome.",
+                }
+            )
+            continue
+        kind = link_type_from_rels(rels)
+        item["link_type"] = kind
+        item["link_checked_on"] = today()
+        results.append({"name": name, "result": f"link found, rel read: {kind}"})
+    return results
+
+
+def _default_getter(url: str) -> str:
+    import urllib.request
+
+    request = urllib.request.Request(url, headers={"User-Agent": "directory-submission-skill/1.0 (+verify)"})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return response.read(2_000_000).decode("utf-8", errors="replace")
 
 
 def write_report(run_dir: Path, queue: dict[str, Any]) -> Path:
@@ -971,6 +1103,12 @@ def build_parser() -> argparse.ArgumentParser:
     lst.add_argument("--status", default="needs-human", help="One status or a comma list, for example submitted,awaiting-email")
     lst.add_argument("--older-than", type=int, default=0, help="Only rows recorded at least this many days ago")
     lst.add_argument("--json", action="store_true")
+
+    doc = sub.add_parser("doctor", help="Check an intake before the first directory.")
+    doc.add_argument("--intake", required=True)
+
+    ver = sub.add_parser("verify", help="Open each live URL, confirm the link to the product site, and read rel.")
+    ver.add_argument("--run", required=True)
 
     upd = sub.add_parser("export-updates", help="Write dataset-updates.csv with what this run learned about each directory.")
     upd.add_argument("--run", required=True)
@@ -1055,6 +1193,26 @@ def main(argv: list[str] | None = None) -> int:
             save_queue(run_dir, queue)
             write_log(run_dir, queue)
             print(f"{item['name']}: {item['status']}")
+            return 0
+        if args.command == "doctor":
+            errors, warnings = doctor(load_intake(Path(args.intake)))
+            for line in errors:
+                print("ERROR " + line)
+            for line in warnings:
+                print("WARN  " + line)
+            verdict = "Fix the errors before init." if errors else "Ready for init."
+            print(f"{len(errors)} errors, {len(warnings)} warnings. {verdict}")
+            return 1 if errors else 0
+        if args.command == "verify":
+            run_dir = Path(args.run)
+            queue = load_queue(run_dir)
+            results = verify_live(queue, _default_getter)
+            if not results:
+                print("No live rows to verify.")
+            for row in results:
+                print(f"{row['name']}: {row['result']}")
+            save_queue(run_dir, queue)
+            write_log(run_dir, queue)
             return 0
         if args.command == "export-updates":
             run_dir = Path(args.run)

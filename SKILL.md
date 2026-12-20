@@ -51,9 +51,10 @@ A sign-in or a human check is one step for the user, not the end of the director
 
 1. Bring the directory tab to the front. Do not open a new browser or a new profile.
 2. Tell the user in one line what to do and where. Example: "In the PeerPush tab, sign in with Google. I continue when you are signed in."
-3. Wait. Read the page about every 15 seconds. The step is done when the challenge is gone, the page shows a signed-in state (an account menu, a dashboard, or the submit form), or the user says done.
-4. Continue in the same tab. Fill the form, upload the images, and submit. Do not ask the user to do anything more on that directory unless a second check appears.
-5. If the step is not done after 10 minutes, record `needs-human` with the step and the URL, and go to the next directory. If the user says skip, record `skipped` with reason `user skipped sign-in`.
+3. Do not sit idle. While the user works in that tab, start the next directory in a second tab. Keep at most three directory tabs open. Close each tab when its row is recorded.
+4. Check the waiting tab about every 15 seconds. The step is done when the challenge is gone, the page shows a signed-in state (an account menu, a dashboard, or the submit form), or the user says done.
+5. Go back to that tab and continue. Fill the form, upload the images, and submit. Do not ask the user to do anything more on that directory unless a second check appears.
+6. If the step is not done after 10 minutes, record `needs-human` with the step and the URL, and go to the next directory. If the user says skip, record `skipped` with reason `user skipped sign-in`.
 
 This applies to every sign-in: Google, GitHub, Microsoft, Discord, Apple, a password account, a new account, and a magic-link login. The user types every password and every code. The agent never types them. The user also clicks the OAuth consent button. Before the user accepts, tell the user any scope on the consent screen beyond name, email, and profile picture, such as Gmail, Drive, Calendar, or Contacts.
 
@@ -88,9 +89,17 @@ python3 intake/list_feed.py --website https://example.com --email person@example
 
 The first command prints the offer and sends nothing. The second posts to `{WHYWONTAI_API_BASE}/api/directory-skill/signup` (`WHYWONTAI_API_BASE` defaults to `https://whywontai.com`). The account is never required to run this skill.
 
-## Step 1. Initialize the local queue
+## Step 1. Check the intake and initialize the local queue
 
 Read `directories/directories.csv`. It is one row per domain, merged with the public list on whywontai.com/free-directories. Names that never matched a host are in `directories/unresolved.csv`, not guessed.
+
+Check the intake first. `doctor` finds blank required fields, copy over the length limits, a `do_not_say` claim inside the copy, a missing baseline score, and bad image URLs:
+
+```sh
+python3 queue_cli.py doctor --intake intake.yml
+```
+
+Fix every ERROR line. WARN lines do not stop a run.
 
 Create a run folder from that list:
 
@@ -185,7 +194,7 @@ If the intake name was corrected after `init`, pass `--intake` so the report use
 
 That writes `runs/your-product/report.md` with the Why Won't AI logo, counts by status, a live URL table, a submitted and awaiting-email table, the pending directory list, a needs-human checklist for the founder, the credit line, and the day-30 re-scan prompt. Pending rows are not submitted. The product name can change. The Why Won't AI branding stays. The CSV log sits beside it.
 
-Check again at day 14 and day 30. `python3 queue_cli.py list --run runs/your-product/ --status submitted,awaiting-email --older-than 14` prints the rows that are due. Confirm the listing is live, save the live URL, and read `rel` on the visit link. Do not resubmit before the directory's stated wait has passed. Update those rows with `record`, then run `report` again.
+Check again at day 14 and day 30. `python3 queue_cli.py verify --run runs/your-product/` opens each live URL, confirms the link to the product site, and reads `rel` into the link type. If the page builds the link with JavaScript, it says so; read `rel` in Chrome for that row. `python3 queue_cli.py list --run runs/your-product/ --status submitted,awaiting-email --older-than 14` prints the rows that are due. Confirm the listing is live, save the live URL, and read `rel` on the visit link. Do not resubmit before the directory's stated wait has passed. Update those rows with `record`, then run `report` again.
 
 The branded PDF exporter is still available when you want day-1, day-14, or day-30 PDFs:
 
