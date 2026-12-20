@@ -49,7 +49,7 @@ Also:
 
 ## Step 0. Baseline scan and intake
 
-Open the free AI-visibility scan and save the baseline score. The score can be zero. Record it anyway. The website scan form needs no account and no API key. The score and top issues show without signing in. An account is optional.
+Open the free AI-visibility scan and save the baseline score. The score can be zero. Record it anyway: write it to `baseline_score` in the intake. If the user skips the scan, leave `baseline_score` blank. The report then says `not recorded`. Do not guess a score. The website scan form needs no account and no API key. The score and top issues show without signing in. An account is optional.
 
 https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&utm_content=skill-step0&ref=gh#free-scan
 
@@ -126,11 +126,11 @@ python3 intake/fit_image.py logo.png --max-width 512 --max-height 512 --out logo
 - A directory that asks for a phone, a postal address, or a funding amount is a skip unless the intake already contains that fact and the human said to use it.
 - A plain sum of two small numbers shown on the page, such as `WHAT IS 4 + 8`, may be answered. Image captchas, reCAPTCHA, and Turnstile may not.
 
-Google sign-in in this Chrome profile is allowed when the directory offers it. GitHub, Microsoft, Discord, and Apple stay skipped unless the user approved that directory. If a password account is required and the user is not already signed in, pause and ask, or record `needs-human`.
+Google sign-in in this Chrome profile is allowed when the directory offers it. Read the Google consent screen first. Accept only name, email, and profile picture. If the site asks for Gmail, Drive, Calendar, Contacts, or any other scope, cancel and record `needs-human` with the scope it asked for. GitHub, Microsoft, Discord, and Apple stay skipped unless the user approved that directory. If a password account is required and the user is not already signed in, pause and ask, or record `needs-human`.
 
 ## Step 4. Verification
 
-Use the dedicated inbox. One code at a time. A new code request can invalidate the previous code. Time-box a code at 10 minutes, then mark the row `blocked`. Open confirmation links only for this run. If the code or link is in an inbox you cannot read, record `awaiting-email` or `needs-human` and continue.
+Use the dedicated inbox. One code at a time. A new code request can invalidate the previous code. Time-box a code at 10 minutes, then record `awaiting-email` with reason `code expired` and continue. `blocked` is for site errors, not slow mail. Open confirmation links only for this run. If the code or link is in an inbox you cannot read, record `awaiting-email` or `needs-human` and continue.
 
 ## Step 5. Record the row immediately
 
@@ -171,7 +171,7 @@ If the intake name was corrected after `init`, pass `--intake` so the report use
 
 That writes `runs/your-product/report.md` with the Why Won't AI logo, counts by status, a live URL table, a submitted and awaiting-email table, the pending directory list, a needs-human checklist for the founder, the credit line, and the day-30 re-scan prompt. Pending rows are not submitted. The product name can change. The Why Won't AI branding stays. The CSV log sits beside it.
 
-Check again at day 14 and day 30. Confirm the listing is live, save the live URL, and read `rel` on the visit link. Do not resubmit before the directory's stated wait has passed. Update those rows with `record`, then run `report` again.
+Check again at day 14 and day 30. `python3 queue_cli.py list --run runs/your-product/ --status submitted,awaiting-email --older-than 14` prints the rows that are due. Confirm the listing is live, save the live URL, and read `rel` on the visit link. Do not resubmit before the directory's stated wait has passed. Update those rows with `record`, then run `report` again.
 
 The branded PDF exporter is still available when you want day-1, day-14, or day-30 PDFs:
 
@@ -201,4 +201,4 @@ Details: `paid-mode/paid-mode.md`.
 
 ## End of a run
 
-Tell the human: live, submitted, awaiting-email, needs-human with reasons, skipped with reasons, blocked with reasons, and every injected-text quote. Hand CAPTCHAs, 2FA, and paid upgrades back, then resume only those rows.
+Tell the human: live, submitted, awaiting-email, needs-human with reasons, skipped with reasons, blocked with reasons, and every injected-text quote. Hand CAPTCHAs, 2FA, and paid upgrades back, then resume only those rows. `python3 queue_cli.py list --run runs/your-product/ --status needs-human` prints them. Record each one again after the user finishes that step.

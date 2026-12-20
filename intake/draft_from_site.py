@@ -332,6 +332,20 @@ _LAUNCHED = re.compile(
     r"(?:19|20)\d{2})\b",
     re.I,
 )
+_COPYRIGHT_TAIL = re.compile(
+    r"\s*[.,|·-]?\s*(?:all\s+rights\s+reserved|alle\s+rechte\s+vorbehalten|tous\s+droits\s+réservés"
+    r"|made\s+with|built\s+with|powered\s+by|privacy|terms|cookies?)\b.*$",
+    re.I,
+)
+
+
+def _clean_copyright_name(raw: str) -> str:
+    """Keep the holder name. Drop "All rights reserved" and footer links after it."""
+    name = " ".join((raw or "").split())
+    name = _COPYRIGHT_TAIL.sub("", name)
+    return name.strip(" .,|-·")
+
+
 _COPYRIGHT_NAME = re.compile(
     r"(?:©|&copy;|copyright)\s*(?:(?:19|20)\d{2}\s*[-–]\s*)?(?:19|20)\d{2}\s+([A-Z][A-Za-z0-9&.,'’ -]{1,60})",
     re.I,
@@ -432,7 +446,7 @@ def _routine_fields(home: str, pages: dict[str, str]) -> dict:
         org = _jsonld_org_name(parsed.jsonld_chunks)
         site_name = _meta(parsed, prop="og:site_name") or _meta(parsed, name="application-name")
         copyright_match = _COPYRIGHT_NAME.search(footer or visible)
-        copyright_name = " ".join(copyright_match.group(1).split()).strip(" .,") if copyright_match else ""
+        copyright_name = _clean_copyright_name(copyright_match.group(1)) if copyright_match else ""
         if not vendor:
             if org:
                 vendor = org
@@ -683,6 +697,7 @@ def render_yaml(intake: dict) -> str:
     lines.append("allowed_categories_for_listing: [] # TODO niches this product may join")
     lines.append("exclude_niches: []")
     lines.append("do_not_say: [] # TODO claims you cannot support")
+    lines.append("baseline_score: # TODO free AI-visibility scan score from step 0. A zero is a real baseline.")
     lines.append("paid_mode: false")
     lines.append("")
     return "\n".join(lines)

@@ -54,6 +54,8 @@ python3 queue_cli.py record --run runs/your-product/ \
 
 Pause for the founder only on a CAPTCHA or Turnstile, a 2FA or phone code, or a paid upgrade. Never pay without explicit approval.
 
+`python3 queue_cli.py list --run runs/your-product/ --status needs-human` prints the rows that wait on the founder. Add `--status submitted,awaiting-email --older-than 14` for the day-14 check.
+
 ### 4. Write the proof report and re-scan on day 30
 
 ```bash

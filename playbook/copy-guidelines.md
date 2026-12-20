@@ -15,6 +15,7 @@ The listing is a factual description of the product in the intake. It is not an 
 - Pick Platforms and Categories from the options on the page, using `platforms`, `categories`, `category`, and `tags`. Do not invent a choice and do not type `allowed_categories_for_listing` into a field. If the category field is optional or the intake category is blank, leave it empty unless `categories` or `tags` matches an option. If a required category has no exact match, pick the closest suitable option when one reasonably fits. The row is `needs-human` with `no category option matches` only when no option is reasonable. Listing niches still come from `allowed_categories_for_listing`.
 - If a logo or screenshot is rejected for its dimensions, resize the provided image with `python3 intake/fit_image.py` and upload the resized file.
 - If a listing was created but left incomplete, reopen it and finish the missing fields when the answers are available.
+- Common fields that are not routine: team size, revenue, customer count, founder LinkedIn, and a demo video URL. Fill them only from the intake. Leave an optional one blank. If one is required and not in the intake, record `needs-human` with the field name, so the founder can answer once for every directory that asks.
 - A directory that asks for a phone, a postal address, or a funding amount is a skip unless the intake already contains that fact and the human said to use it.
 
 The report and the listing do not mention a discount, a coupon, or a limited offer unless `pricing_summary` includes that offer in plain language.

@@ -366,6 +366,40 @@ def queue_item(row: dict[str, str]) -> dict[str, str]:
     }
 
 
+_TWO_PART_SUFFIX = {"co", "com", "org", "net", "ac", "gov", "edu"}
+
+
+def site_key(row: dict[str, str]) -> str:
+    """Registrable site for a row, so app.example.com and example.com are one directory."""
+    host = (row.get("domain") or "").strip().lower().removeprefix("www.")
+    parts = [part for part in host.split(".") if part]
+    if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in _TWO_PART_SUFFIX:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def drop_same_site(rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Keep the best-ranked row per site. One product, one listing per directory."""
+    kept: list[dict[str, str]] = []
+    dropped: list[dict[str, str]] = []
+    seen: dict[str, str] = {}
+    for row in rows:
+        key = site_key(row)
+        if key and key in seen:
+            dropped.append(
+                {
+                    "name": (row.get("name") or "").strip(),
+                    "domain": (row.get("domain") or "").strip(),
+                    "reason": f"same site as {seen[key]}",
+                }
+            )
+            continue
+        if key:
+            seen[key] = (row.get("name") or row.get("domain") or "").strip()
+        kept.append(row)
+    return kept, dropped
+
+
 def load_directories(path: Path) -> list[dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
@@ -523,6 +557,8 @@ def init_queue(
             continue
         chosen.append(row)
     ranked = rank_rows(chosen, intake)
+    ranked, duplicates = drop_same_site(ranked)
+    excluded.extend(duplicates)
     if limit is not None:
         if limit < 1:
             raise QueueError("--limit must be at least 1")
@@ -578,10 +614,35 @@ def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
         notes = (item.get("notes") or "").lower()
         if captcha in {"turnstile", "recaptcha"} or "turnstile" in notes or "recaptcha" in notes:
             lines.append("   action: needs-human for CAPTCHA or Turnstile. Do not solve it. Record needs-human and continue.")
+        elif captcha == "arithmetic":
+            lines.append("   action: a plain sum of two small numbers on the page may be answered. An image captcha is needs-human.")
+        if (item.get("free_path") or "").strip().lower() == "email_only":
+            lines.append("   action: email only. Draft the email for the founder. Do not send it. Record needs-human with reason \"email draft ready\".")
         lines.append("")
     lines.append("These rows stay pending until you record each one. Calling next again returns the same pending batch.")
     lines.append("Re-read the live submit page before trusting the CSV row. Free paths go stale.")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def list_items(queue: dict[str, Any], *, statuses: str, older_than: int = 0) -> list[dict[str, Any]]:
+    wanted = {part.strip().lower() for part in (statuses or "").split(",") if part.strip()}
+    unknown = wanted - set(QUEUE_STATUSES) - {PENDING}
+    if unknown:
+        raise QueueError("unknown status: " + ", ".join(sorted(unknown)))
+    if older_than < 0:
+        raise QueueError("--older-than must be 0 or more")
+    today_date = date.fromisoformat(today())
+    found = []
+    for item in queue.get("items") or []:
+        status = item.get("status") or PENDING
+        if wanted and status not in wanted:
+            continue
+        if older_than:
+            recorded = (item.get("recorded_on") or "").strip()
+            if not recorded or (today_date - date.fromisoformat(recorded)).days < older_than:
+                continue
+        found.append(item)
+    return found
 
 
 def record_outcome(
@@ -848,6 +909,12 @@ def build_parser() -> argparse.ArgumentParser:
     record.add_argument("--injected-text", default="")
     record.add_argument("--hidden-ai-instructions", default="", choices=("", "yes"))
 
+    lst = sub.add_parser("list", help="List recorded rows by status, for resume and day-14 or day-30 checks.")
+    lst.add_argument("--run", required=True)
+    lst.add_argument("--status", default="needs-human", help="One status or a comma list, for example submitted,awaiting-email")
+    lst.add_argument("--older-than", type=int, default=0, help="Only rows recorded at least this many days ago")
+    lst.add_argument("--json", action="store_true")
+
     report = sub.add_parser("report", help="Write report.md from the queue.")
     report.add_argument("--run", required=True)
     report.add_argument("--baseline", default="")
@@ -920,6 +987,20 @@ def main(argv: list[str] | None = None) -> int:
             save_queue(run_dir, queue)
             write_log(run_dir, queue)
             print(f"{item['name']}: {item['status']}")
+            return 0
+        if args.command == "list":
+            queue = load_queue(Path(args.run))
+            rows = list_items(queue, statuses=args.status, older_than=args.older_than)
+            if args.json:
+                print(json.dumps(rows, indent=2, ensure_ascii=False))
+            else:
+                if not rows:
+                    print("No rows match.")
+                for item in rows:
+                    print(
+                        f"{item.get('name')} | {item.get('status')} | recorded {item.get('recorded_on') or '-'} | "
+                        f"{item.get('proof_url') or item.get('submit_url') or ''} | {item.get('reason') or ''}"
+                    )
             return 0
         if args.command == "report":
             run_dir = Path(args.run)

@@ -47,5 +47,6 @@ do_not_say:
   - fastest notes app
   - used by thousands of teams
 allowed_categories_for_listing: [productivity, saas, notes]
+baseline_score: "0"
 paid_mode: false
 ```
