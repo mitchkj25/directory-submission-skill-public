@@ -558,8 +558,10 @@ def test_report_refreshes_the_product_name_from_a_corrected_intake(tmp_path: Pat
     assert "Old Headline Name" not in report
     assert "Baseline AI-visibility scan: 9" in report
     assert report.startswith("# Why Won't AI")
-    assert "![Why Won't AI]" in report
-    assert "logo-full-green.png" in report
+    assert "![Why Won't AI](data:image/png;base64," in report
+    assert "logo-full-green.png" not in report
+    assert "The report branding stays Why Won't AI." not in report
+    assert "## Pending" in report
     assert CREDIT in report
     assert "utm_content=skill-step7" in report
     assert "whywontai.com" in report

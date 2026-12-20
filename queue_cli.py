@@ -7,9 +7,9 @@ pending directories, records each outcome, and writes an honest report.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import json
-import os
 import re
 import sys
 from datetime import date
@@ -657,7 +657,7 @@ def render_report(queue: dict[str, Any]) -> str:
     ]
     product = queue.get("product") or "Product"
     baseline = queue.get("baseline_score") or "not recorded"
-    logo_href = str(queue.get("logo_href") or "")
+    logo_href = str(queue.get("logo_href") or _embedded_logo())
     lines = [
         f"# {BRAND}",
         "",
@@ -667,8 +667,6 @@ def render_report(queue: dict[str, Any]) -> str:
     lines.extend(
         [
             f"{BRAND} directory submission report. Product: {product}.",
-            "",
-            f"This report is generated with {BRAND}. The product name is the submitted product. The report branding stays {BRAND}.",
             "",
             f"Baseline AI-visibility scan: {baseline}",
             "",
@@ -755,17 +753,17 @@ def refresh_queue_from_intake(queue: dict[str, Any], intake_path: Path | None = 
     return queue
 
 
-def _logo_href(run_dir: Path) -> str:
+def _embedded_logo() -> str:
+    """Embed the wordmark so a shared Markdown report does not depend on a checkout path."""
     if not DEFAULT_LOGO.is_file():
         return ""
-    return Path(os.path.relpath(DEFAULT_LOGO, start=run_dir)).as_posix()
+    encoded = base64.b64encode(DEFAULT_LOGO.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
 
 
 def write_report(run_dir: Path, queue: dict[str, Any]) -> Path:
     path = run_paths(run_dir)["report"]
-    branded = dict(queue)
-    branded["logo_href"] = _logo_href(run_dir)
-    path.write_text(render_report(branded), encoding="utf-8")
+    path.write_text(render_report(queue), encoding="utf-8")
     return path
 
 

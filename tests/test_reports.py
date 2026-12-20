@@ -49,8 +49,10 @@ def test_day_reports_carry_the_wordmark_credit_and_footer():
         text = render_markdown(day, rows(), product="Northwind Notes", baseline_score="12")
         assert text.startswith("# Why Won't AI")
         assert "Why Won't AI directory submission report" in text
-        assert "![Why Won't AI]" in text
-        assert "logo-full-green.png" in text
+        assert "![Why Won't AI](data:image/png;base64," in text
+        assert "logo-full-green.png" not in text
+        assert "/workspace/" not in text
+        assert "The report branding stays Why Won't AI." not in text
         assert CREDIT in text
         assert "whywontai.com" in text
         assert "utm_content=report-pdf" in text
@@ -106,7 +108,9 @@ def test_pdf_is_a_real_document_and_cards_are_plain(tmp_path: Path):
     assert "border-top" not in document
     assert CREDIT in document
     assert "Why Won't AI" in document
-    assert "logo" in document
+    assert 'class="logo"' in document
+    assert '<span class="wordmark">Why Won\'t AI</span>' not in document
+    assert "The report branding stays Why Won't AI." not in document
     assert "utm_content=report-pdf" in document
     assert "Free scan" in document
     assert "whywontai.com" in document
