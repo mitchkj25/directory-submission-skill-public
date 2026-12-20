@@ -1,0 +1,1 @@
+https://project.supabase.co/auth/v1/verify?token=abc&type=magiclink&redirect_to=https%3A%2F%2Ffounder.best%2Fsubmit

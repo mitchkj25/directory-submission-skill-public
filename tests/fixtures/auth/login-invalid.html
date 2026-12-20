@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <p>Log in</p>
+  <form id="login">
+    <label>Email <input id="login-email" type="email" name="email"></label>
+    <label>Password <input id="login-password" type="password" name="password"></label>
+    <button id="signin" type="submit">Sign in</button>
+  </form>
+  <a id="signup" href="signup-taken.html">Sign up</a>
+  <p id="error" hidden>Invalid login credentials</p>
+  <script>
+    document.getElementById("login").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("error").hidden = false;
+    });
+  </script>
+</body>
+</html>

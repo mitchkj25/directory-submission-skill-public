@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <header>
+    <nav>
+      <a id="header-signup" href="signup.html">Sign up</a>
+      <a id="header-login" href="login-late.html">Log in</a>
+    </nav>
+  </header>
+  <p>Log in to continue</p>
+  <div id="late"></div>
+  <script>
+    setTimeout(() => {
+      document.getElementById("late").innerHTML = [
+        '<label>Email <input id="login-email" type="email" name="email"></label>',
+        '<label>Password <input id="login-password" type="password" name="password"></label>',
+        '<label>Remember <input id="remember" type="checkbox" name="remember"></label>',
+        '<label>Code <input id="code" type="text" name="code"></label>',
+        '<label>Team <input id="team" type="text" name="team"></label>',
+        '<button id="signin" type="submit">Sign in</button>',
+        '<a id="body-signup" href="signup.html?next=/submit">Sign up</a>'
+      ].join("");
+    }, 400);
+  </script>
+</body>
+</html>

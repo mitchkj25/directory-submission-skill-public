@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <p>Create your account</p>
+  <a id="login-link" href="login-invalid.html">Log in</a>
+  <form id="signup">
+    <label>Full Name <input id="full-name" name="full_name"></label>
+    <label>Email <input id="email" type="email" name="email"></label>
+    <label>Password <input id="password" type="password" name="password"></label>
+    <button id="create" type="submit">Create Account</button>
+  </form>
+  <p id="thanks" hidden>Thanks, you are submitted</p>
+  <script>
+    document.getElementById("signup").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("thanks").hidden = false;
+    });
+  </script>
+</body>
+</html>

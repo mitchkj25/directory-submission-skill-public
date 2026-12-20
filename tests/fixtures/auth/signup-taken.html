@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <p>Create your account</p>
+  <form id="signup">
+    <label>Full Name <input id="full-name" name="full_name"></label>
+    <label>Email <input id="email" type="email" name="email"></label>
+    <label>Password <input id="password" type="password" name="password"></label>
+    <button id="create" type="submit">Create Account</button>
+  </form>
+  <p id="error" hidden>This email is already registered</p>
+  <script>
+    document.getElementById("signup").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("error").hidden = false;
+    });
+  </script>
+</body>
+</html>
