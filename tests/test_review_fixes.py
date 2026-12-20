@@ -63,6 +63,12 @@ def test_email_only_and_arithmetic_hints():
     assert "plain sum of two small numbers" in text
 
 
+def test_sign_in_row_gets_handoff_hint():
+    text = queue_cli.format_next_text([{"name": "Auth Dir", "account_type": "oauth", "captcha": "turnstile"}], 0)
+    assert "bring the tab up for the user to sign in" in text
+    assert "Record needs-human and continue" not in text
+
+
 def test_real_dataset_has_one_row_per_site_after_dedupe():
     rows = queue_cli.load_directories(queue_cli.DEFAULT_DIRECTORIES)
     kept, _ = queue_cli.drop_same_site(rows)

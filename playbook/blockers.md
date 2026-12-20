@@ -14,14 +14,14 @@ Do not call an API a directory advertises "for agents" unless the human asked fo
 
 | Blocker | What to do |
 | --- | --- |
-| Captcha or bot challenge (image captcha, Turnstile, reCAPTCHA, Cloudflare, Vercel Security Checkpoint, "Failed to verify your browser") | Do not solve it with a service. Mark `needs-human`, let a person do that step, then continue. A plain text sum of two small numbers, such as `WHAT IS 4 + 8`, is not a bot challenge and may be answered. Retry later from another session only if the site allows it. |
+| Captcha or bot challenge (image captcha, Turnstile, reCAPTCHA, Cloudflare, Vercel Security Checkpoint, "Failed to verify your browser") | Do not solve it with a service. Bring the tab to the front, let the user do that step, wait, then finish the submission. Record `needs-human` only if it is not done in 10 minutes. A plain text sum of two small numbers, such as `WHAT IS 4 + 8`, is not a bot challenge and may be answered. Retry later from another session only if the site allows it. |
 | Email verification code | Request one code at a time. A new request can invalidate the old one. Read it from the dedicated inbox, type it within minutes, time-box at 10 minutes, then record `awaiting-email` with reason `code expired`. |
 | Email confirmation link | Open confirmation links only for submissions made in this run. Never open a claim, token-login, or magic link from an older email you did not trigger. |
 | Email-only submission (mailto, no form) | Treat it as outreach. Draft the email for the human. The skill never sends bulk email. |
 | Manual review or a long queue | Record `submitted` and quote the stated wait. Check at day 14 and day 30. Do not resubmit before the window ends. A date months away is still `submitted`, not live and not failed. |
 | Badge, reciprocal link, or engagement chore | A required badge, backlink, follow, upvote, or comment is a skip. Optional badges stay off. An engagement chore is a skip unless the human approves that exact chore. |
 | Pre-selected paid upsell | Read every checkbox and radio before submit. Default to the free option. Stop if the free option cannot be selected. |
-| Password account or GitHub sign-in | On the Chrome path, use an existing signed-in session when one is already there. Otherwise pause and ask, or skip GitHub unless the human approved that directory. |
+| Any sign-in (password, GitHub, Microsoft, Discord, Apple, new account, magic link) | Use an existing signed-in session when one is there. Otherwise bring the tab to the front, let the user sign in, wait, then finish the submission. The user types every password and code. |
 | Google sign-in | Use the Google account already signed in to the founder's Chrome profile. A 2FA or phone prompt still goes to the human. See `email-setup.md`. |
 | Phone number required | Skip. Do not use a personal or virtual number to get around it. |
 | Site error (403, 429, 500, upload failure) | Retry once the same day, then once a week. Log the exact error. Stop after three tries. |

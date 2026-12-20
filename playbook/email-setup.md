@@ -19,7 +19,7 @@ One inbox per product. The same address on every form. The log maps directory to
 2. The dedicated inbox (agent mailbox, AgentMail, or the domain alias).
 3. The product's own domain address, if the directory rejects the dedicated inbox as disposable and the human provided that address in the intake.
 4. Google sign-in in the founder's signed-in Chrome session, when the directory offers it.
-5. Skip GitHub sign-in unless the human approved that directory first. A password wall the agent cannot finish is `needs-human`.
+5. Any other sign-in (GitHub, Microsoft, a password account): the agent brings the tab to the front, the user signs in, and the agent finishes the submission. It is `needs-human` only if the sign-in is not done in 10 minutes.
 
 Do not send passwords in chat. A shared password manager is for the human and the VA, not for the git repo.
 

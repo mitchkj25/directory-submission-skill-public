@@ -544,7 +544,7 @@ def test_next_cli_flags_turnstile_and_report_does_not_treat_pending_as_submitted
     )
     assert main(["next", "--run", str(run), "--n", "1"]) == 0
     text = capsys.readouterr().out
-    assert "needs-human for CAPTCHA or Turnstile" in text
+    assert "CAPTCHA or Turnstile. Bring the tab up for the user" in text
     assert "stay pending until you record" in text
     report = render_report(load_queue(run))
     submitted = report.split("## Submitted and awaiting email", 1)[1].split("## Pending", 1)[0]

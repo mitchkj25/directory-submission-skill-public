@@ -31,8 +31,9 @@ submitting. Do not skip a directory because the first draft omitted one.
 Resize a logo when a directory rejects its dimensions. Pick the closest suitable
 category when a required field has no exact match. Finish an incomplete listing
 instead of starting a second one.
-Pause and ask me only for a CAPTCHA or Turnstile, a 2FA or phone code, or a paid
-upgrade. Never pay without my explicit approval. Do not send telemetry.
+For a sign-in, a CAPTCHA or Turnstile, or a 2FA or phone code, bring that tab to
+the front, tell me what to do, wait until it is done, then finish the submission.
+I type every password and code. Ask me before any paid upgrade. Never pay without my explicit approval. Do not send telemetry.
 
 Run the free AI-visibility scan first and save the score:
 https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&utm_content=skill-step0&ref=gh#free-scan

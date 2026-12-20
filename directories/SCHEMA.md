@@ -18,7 +18,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 | free_path | yes, queue, badge, paid_only, email_only, or blank | What the free path looked like when it was read. `queue` is still free. `badge` means the free path requires a badge or a link back. `email_only` has no web form. |
 | badge_required | yes, no, or blank | `no` includes "optional". |
 | reciprocal_required | yes, no, or blank | A required link back is treated like a required badge. |
-| account_type | none, email, password, oauth, or blank | `oauth` means Google, GitHub, or another social sign-in. On the default Chrome path, Google sign-in already in the founder's profile is allowed. GitHub and other providers stay skipped unless the user approved that directory. The optional headless runner skips oauth unless its intake opts in. |
+| account_type | none, email, password, oauth, or blank | `oauth` means Google, GitHub, or another social sign-in. On the default Chrome path, any sign-in is allowed: the agent brings the tab to the front, the founder signs in, and the agent finishes the submission. The optional headless runner skips oauth unless its intake opts in. |
 | captcha | none, arithmetic, turnstile, recaptcha, or blank | A Cloudflare or other bot check is described in `notes` when it is not one of these widgets. |
 | email_verification | none, code, link, or blank | Code means a short numeric code. Link means a confirmation URL. |
 | link_type_seen | dofollow, nofollow, mixed, none, unknown, or blank | Filled only when the `rel` attribute was read on a live listing link. `noopener` or `noreferrer` alone counts as dofollow. `nofollow`, `ugc`, or `sponsored` counts as nofollow. Blank means it was not measured. |

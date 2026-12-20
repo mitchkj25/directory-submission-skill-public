@@ -613,9 +613,11 @@ def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
         captcha = (item.get("captcha") or "").strip().lower()
         notes = (item.get("notes") or "").lower()
         if captcha in {"turnstile", "recaptcha"} or "turnstile" in notes or "recaptcha" in notes:
-            lines.append("   action: needs-human for CAPTCHA or Turnstile. Do not solve it. Record needs-human and continue.")
+            lines.append("   action: CAPTCHA or Turnstile. Bring the tab up for the user, wait until it is done, then finish the submission.")
         elif captcha == "arithmetic":
-            lines.append("   action: a plain sum of two small numbers on the page may be answered. An image captcha is needs-human.")
+            lines.append("   action: a plain sum of two small numbers on the page may be answered. Hand an image captcha to the user, then continue.")
+        if (item.get("account_type") or "").strip().lower() in {"oauth", "password", "email"}:
+            lines.append("   sign-in: if Chrome is not signed in here, bring the tab up for the user to sign in, wait, then finish the submission.")
         if (item.get("free_path") or "").strip().lower() == "email_only":
             lines.append("   action: email only. Draft the email for the founder. Do not send it. Record needs-human with reason \"email draft ready\".")
         lines.append("")
