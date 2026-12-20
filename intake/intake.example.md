@@ -3,6 +3,7 @@
 Fictional product, so you can see a finished file. Replace every line before a real run.
 
 ```yaml
+draft: false
 product_name: Northwind Notes
 website: https://northwind.example
 one_line: Shared notes for a small team, with a page history.

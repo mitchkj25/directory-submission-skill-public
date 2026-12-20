@@ -25,6 +25,9 @@ SHORT_LIMIT = 160
 LONG_LIMIT = 500
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _SKIP_EMAIL = re.compile(r"noreply|no-reply|example@|wixpress|sentry", re.I)
+_IMAGE_URL = re.compile(r"\.(?:png|jpe?g|webp|svg|gif)(?:\?|$)", re.I)
+_LOGO_HINT = re.compile(r"logo|wordmark|brandmark", re.I)
+_SOCIAL_IMAGE = re.compile(r"generated[_-]?image|og[-_]?image|social|screenshot|hero|banner|card", re.I)
 
 
 class _PageParser(HTMLParser):
@@ -56,7 +59,14 @@ class _PageParser(HTMLParser):
             if attr["href"].startswith("mailto:"):
                 self.paragraphs.append(attr["href"])
         if tag == "img":
-            self.images.append((attr.get("src", ""), attr.get("alt", "")))
+            src = attr.get("src") or attr.get("data-src") or ""
+            self.images.append((src, attr.get("alt", "")))
+        for key, value in attr.items():
+            if not value or not _IMAGE_URL.search(value):
+                continue
+            label = " ".join(part for part in (key, attr.get("alt", ""), attr.get("class", ""), tag) if part)
+            if key.endswith("src") or "logo" in key.lower() or "logo" in value.lower():
+                self.images.append((value, label))
         if tag in {"p", "h1", "h2", "li"} and self.skip == 0:
             self._capture = True
             self._buf = []
@@ -86,8 +96,30 @@ def _clip(text: str, limit: int) -> str:
     cleaned = " ".join((text or "").split())
     if len(cleaned) <= limit:
         return cleaned
-    cut = cleaned[:limit].rsplit(" ", 1)[0]
+    window = cleaned[:limit]
+    sentence_end = max(window.rfind(". "), window.rfind("? "), window.rfind("! "))
+    if sentence_end >= 8:
+        return window[: sentence_end + 1]
+    cut = window.rsplit(" ", 1)[0]
     return cut or cleaned[:limit]
+
+
+def _product_name(home_page: _PageParser, title: str, og_title: str, corpus: str) -> str:
+    """Prefer a brand name the page itself publishes over a marketing headline."""
+    for candidate in (
+        _meta(home_page, prop="og:site_name"),
+        _meta(home_page, name="application-name"),
+        _meta(home_page, name="apple-mobile-web-app-title"),
+    ):
+        cleaned = " ".join((candidate or "").split())
+        if cleaned and (_grounded(cleaned, corpus) or cleaned == candidate.strip()):
+            return cleaned
+    headline = " ".join((og_title or "").split())
+    short_title = title.split("|")[0].split("–")[0].split("—")[0].strip()
+    if headline and ("?" in headline or len(headline) > 40):
+        if short_title and short_title != headline and len(short_title) < len(headline):
+            return short_title
+    return headline or short_title
 
 
 def _same_host(url: str, home: str) -> bool:
@@ -187,26 +219,59 @@ def _social(pages: list[_PageParser], home: str) -> dict[str, str]:
     return social
 
 
+def _image_candidates(parsed: _PageParser, home: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for src, alt in parsed.images:
+        absolute = _abs(home, src)
+        if absolute and absolute not in seen:
+            seen.add(absolute)
+            found.append((absolute, alt))
+    return found
+
+
+def _looks_like_logo(url: str, label: str = "") -> bool:
+    return bool(_LOGO_HINT.search(f"{url} {label}"))
+
+
+def _looks_like_social_image(url: str, label: str = "") -> bool:
+    return bool(_SOCIAL_IMAGE.search(f"{url} {label}"))
+
+
 def _logo(parsed: _PageParser, home: str) -> str:
-    image = _meta(parsed, prop="og:image")
-    if image:
-        return _abs(home, image)
+    """Prefer a logo the page names as a logo. A social card is not a logo."""
+    for url, label in _image_candidates(parsed, home):
+        if _looks_like_logo(url, label):
+            return url
     for rel, href in parsed.links:
+        absolute = _abs(home, href)
         rel_name = rel.lower()
-        if "apple-touch-icon" in rel_name or rel_name == "icon":
-            return _abs(home, href)
+        if absolute and ("apple-touch-icon" in rel_name or rel_name == "icon") and _looks_like_logo(absolute):
+            return absolute
+    image = _abs(home, _meta(parsed, prop="og:image"))
+    if image and _looks_like_logo(image):
+        return image
+    if image and not _looks_like_social_image(image):
+        return image
+    for rel, href in parsed.links:
+        absolute = _abs(home, href)
+        rel_name = rel.lower()
+        if absolute and ("apple-touch-icon" in rel_name or rel_name == "icon") and not _looks_like_social_image(absolute):
+            return absolute
     return ""
 
 
 def _screenshots(parsed: _PageParser, home: str, logo: str) -> list[str]:
     shots: list[str] = []
-    for src, alt in parsed.images:
-        absolute = _abs(home, src)
-        blob = f"{absolute} {alt}".lower()
-        if not absolute or absolute == logo:
+    social = _abs(home, _meta(parsed, prop="og:image"))
+    if social and social != logo and social not in shots:
+        shots.append(social)
+    for url, label in _image_candidates(parsed, home):
+        if not url or url == logo or url in shots:
             continue
-        if any(token in blob for token in ("screenshot", "screen-shot", "product-shot")):
-            shots.append(absolute)
+        blob = f"{url} {label}".lower()
+        if any(token in blob for token in ("screenshot", "screen-shot", "product-shot", "hero", "laptop", "phone")):
+            shots.append(url)
     return shots[:3]
 
 
@@ -226,14 +291,14 @@ def extract_intake(home: str, pages: dict[str, str]) -> dict:
     ordered = [parse_html(html) for html in pages.values()]
     title = " ".join(home_page.title_parts).strip()
     og_title = _meta(home_page, prop="og:title")
-    name = og_title or title.split("|")[0].split("–")[0].split("—")[0].strip()
     description = _meta(home_page, name="description") or _meta(home_page, prop="og:description")
+    corpus = _visible_text(pages)
+    name = _product_name(home_page, title, og_title, corpus)
     paragraphs = [part for part in home_page.paragraphs if not part.startswith("mailto:") and len(part) > 40]
     for parsed in ordered:
         paragraphs.extend(part for part in parsed.paragraphs if not part.startswith("mailto:") and len(part) > 40)
     long_text = max(paragraphs, key=len) if paragraphs else ""
     keywords = _meta(home_page, name="keywords")
-    corpus = _visible_text(pages)
     tag_corpus = " ".join([description, title, og_title, *paragraphs])
     tags = []
     for tag in re.split(r"[,|]", keywords):
@@ -248,7 +313,7 @@ def extract_intake(home: str, pages: dict[str, str]) -> dict:
     logo = _logo(home_page, home)
     return {
         "draft": True,
-        "product_name": name if _grounded(name, corpus) or name == og_title else "",
+        "product_name": name if name and (_grounded(name, corpus) or name in {og_title, title}) else "",
         "website": home,
         "one_line": _clip(description, ONE_LINE_LIMIT) if _grounded(description, corpus) else "",
         "description_short": _clip(description or long_text, SHORT_LIMIT) if _grounded(description or long_text, corpus) else "",

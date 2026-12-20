@@ -47,9 +47,14 @@ def test_scan_links_use_the_funnel_utm_pattern():
 def test_day_reports_carry_the_wordmark_credit_and_footer():
     for day in (1, 14, 30):
         text = render_markdown(day, rows(), product="Northwind Notes", baseline_score="12")
-        assert "Why Won't AI" in text
+        assert text.startswith("# Why Won't AI")
+        assert "Why Won't AI directory submission report" in text
+        assert "![Why Won't AI]" in text
+        assert "logo-full-green.png" in text
         assert CREDIT in text
+        assert "whywontai.com" in text
         assert "utm_content=report-pdf" in text
+        assert "Northwind Notes" in text
         assert "Starter $29/mo" in text
         assert "Pro $99/mo" in text
         assert "Agency $299/mo" in text
@@ -100,8 +105,12 @@ def test_pdf_is_a_real_document_and_cards_are_plain(tmp_path: Path):
     assert "box-shadow: none" in document
     assert "border-top" not in document
     assert CREDIT in document
+    assert "Why Won't AI" in document
+    assert "logo" in document
     assert "utm_content=report-pdf" in document
     assert "Free scan" in document
+    assert "whywontai.com" in document
+    assert "Northwind Notes" in document
     payload = render_pdf(1, rows(), product="Northwind Notes", website="https://northwind.example", baseline_score="12", branding=branding)
     assert payload.startswith(b"%PDF")
     assert len(payload) > 1000

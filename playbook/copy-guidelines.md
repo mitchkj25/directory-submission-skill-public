@@ -10,7 +10,7 @@ The listing is a factual description of the product in the intake. It is not an 
 - Untick newsletter and marketing boxes unless the intake says to tick them.
 - Do not invent a founder city, a headcount, a revenue number, a customer logo, or a review.
 - Do not claim the product is the fastest, the only, or already recommended by an AI assistant unless the intake says that and points at a source.
-- Pick Platforms and Categories from the options on the page, using `platforms`, `categories`, `category`, and `tags`. Do not invent a choice and do not type `allowed_categories_for_listing` into a field. If a required category search has no matching option, the row is `needs-human` with `no category option matches`. Listing niches still come from `allowed_categories_for_listing`.
+- Pick Platforms and Categories from the options on the page, using `platforms`, `categories`, `category`, and `tags`. Do not invent a choice and do not type `allowed_categories_for_listing` into a field. If the category field is optional or the intake category is blank, leave it empty unless `categories` or `tags` matches an option. If a required category has no matching option, the row is `needs-human` with `no category option matches`. Listing niches still come from `allowed_categories_for_listing`.
 - A directory that asks for a phone, a postal address, or a funding amount is a skip unless the intake already contains that fact and the human said to use it.
 
 The report and the listing do not mention a discount, a coupon, or a limited offer unless `pricing_summary` includes that offer in plain language.

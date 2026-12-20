@@ -2,7 +2,7 @@
 
 ![Why Won't AI](../brand/logo-full-green.png)
 
-Directory submission report, day 1. Product: {{product}}.
+Why Won't AI directory submission report, day 1. Product: {{product}}.
 
 A client logo can sit beside the wordmark. Set `user_logo_path` when you generate the PDF. This credit stays: Report generated with Why Won't AI.
 
@@ -12,7 +12,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 
 | Directory | Status | Live URL | Link type | Checked |
 | --- | --- | --- | --- | --- |
-| {{directory}} | submitted or in-review or queued or blocked or skipped | | rel value, only if you read it | YYYY-MM-DD |
+| {{directory}} | submitted or awaiting-email or needs-human or blocked or skipped | | rel value, only if you read it | YYYY-MM-DD |
 
 Day 1 lists what was submitted. Live comes later, on day 14 and day 30.
 

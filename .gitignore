@@ -7,4 +7,5 @@ __pycache__/
 paid-ledger.csv
 spend-log.csv
 screenshots/
+.playwright-mcp/
 .DS_Store

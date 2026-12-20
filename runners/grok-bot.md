@@ -7,7 +7,7 @@ Do not start a fresh unsigned profile for the default workflow. If Chrome is not
 ## Setup
 
 1. Put the intake file where the agent can read it. Start from [../intake/intake.example.md](../intake/intake.example.md) and replace the fictional product. Keep `paid_mode: false`.
-2. Initialize the queue: `python3 queue_cli.py init --intake intake.yml --out runs/your-product/`
+2. Review the intake, set `draft: false`, then initialize the queue: `python3 queue_cli.py init --intake intake.yml --out runs/your-product/`
 3. Point the agent at this repo, or paste [../SKILL.md](../SKILL.md) into the task.
 4. Browser work is heavy. Check the plan's usage page before a large round.
 5. Day-14 and day-30 checks are one scheduled follow-up per product, not a constant poll.

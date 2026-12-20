@@ -1,13 +1,12 @@
 """Optional Why Won't AI account for the free scan and the updated directory list.
 
 Off unless the person opts in and gives an email. This does not send telemetry.
-There is no account-creation call on whywontai.com today. The MCP server at
-https://mcp.whywontai.com/ can start a scan with tool scan_site, but that
-requires an API key from an existing account. Until the site ships the
-placeholder below, this command only talks to WHYWONTAI_API_BASE.
+The MCP server at https://mcp.whywontai.com/ can start a scan with tool
+scan_site, but that requires an API key from an existing account. The optional
+account request posts to WHYWONTAI_API_BASE, default https://whywontai.com.
 
-Contract the site needs to provide
-----------------------------------
+Contract
+--------
 POST {WHYWONTAI_API_BASE}/api/directory-skill/signup
 Content-Type: application/json
 

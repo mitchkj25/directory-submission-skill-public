@@ -18,7 +18,7 @@ Do not call an API a directory advertises "for agents" unless the human asked fo
 | Email verification code | Request one code at a time. A new request can invalidate the old one. Read it from the dedicated inbox, type it within minutes, time-box at 10 minutes, then mark blocked. |
 | Email confirmation link | Open confirmation links only for submissions made in this run. Never open a claim, token-login, or magic link from an older email you did not trigger. |
 | Email-only submission (mailto, no form) | Treat it as outreach. Draft the email for the human. The skill never sends bulk email. |
-| Manual review or a long queue | Log `in-review` or `queued` with the stated wait. Check at day 14 and day 30. Do not resubmit before the window ends. A date months away is queued, not failed. |
+| Manual review or a long queue | Record `submitted` and quote the stated wait. Check at day 14 and day 30. Do not resubmit before the window ends. A date months away is still `submitted`, not live and not failed. |
 | Badge, reciprocal link, or engagement chore | A required badge, backlink, follow, upvote, or comment is a skip. Optional badges stay off. An engagement chore is a skip unless the human approves that exact chore. |
 | Pre-selected paid upsell | Read every checkbox and radio before submit. Default to the free option. Stop if the free option cannot be selected. |
 | Password account or GitHub sign-in | On the Chrome path, use an existing signed-in session when one is already there. Otherwise pause and ask, or skip GitHub unless the human approved that directory. |

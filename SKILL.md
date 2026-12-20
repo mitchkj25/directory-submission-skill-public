@@ -49,7 +49,7 @@ Also:
 
 ## Step 0. Baseline scan and intake
 
-Open the free AI-visibility scan and save the baseline score. The score can be zero. Record it anyway.
+Open the free AI-visibility scan and save the baseline score. The score can be zero. Record it anyway. The website scan form needs no account and no API key. The score and top issues show without signing in. An account is optional.
 
 https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&utm_content=skill-step0&ref=gh#free-scan
 
@@ -59,7 +59,7 @@ Read the intake file, or draft one from the product site:
 python3 intake/draft_from_site.py https://example.com --out intake.yml
 ```
 
-That reads the homepage, an about page, and a pricing page. It copies the name, descriptions, tags, pricing sentence, logo, obvious screenshots, social links, and a public email. Anything it did not find stays blank with a TODO. It does not invent facts. The file is `draft: true`. Review it, set `contact_email` to the dedicated inbox, and set `draft: false` before submitting. Keep `paid_mode: false` unless the user turned paid mode on.
+That reads the homepage, an about page, and a pricing page. It copies the name, descriptions, tags, pricing sentence, logo, obvious screenshots, social links, and a public email. Anything it did not find stays blank with a TODO. It does not invent facts. The file is `draft: true`. Review it, set `contact_email` to the dedicated inbox, and set `draft: false` before `queue_cli.py init`. A draft intake is refused. Keep `paid_mode: false` unless the user turned paid mode on.
 
 ### Optional account for the updated list
 
@@ -95,9 +95,11 @@ python3 queue_cli.py next --run runs/your-product/ --n 15
 python3 queue_cli.py next --run runs/your-product/ --n 15 --json
 ```
 
-`next` prints the next pending directories: name, submit URL, category, pricing, badge requirement, account type, captcha, and notes. Work through that batch in the signed-in Chrome session. Default batch size is 15.
+`next` prints the next pending directories: name, submit URL, category, pricing, badge requirement, account type, captcha, and notes. Those rows stay pending until you record them. Calling `next` again returns the same batch. Work through that batch in the signed-in Chrome session. Default batch size is 15.
 
-For each directory, open the submit URL, read pricing and terms on the live page, then choose one: submit, skip with a reason, or hand to a human.
+For each directory, search the directory for the product name and the website, and check the signed-in account's existing submissions, before filling a form. If a public listing is already live, open it and record `live` with reason `already listed before this run`. If the account already has a submission in review or in a queue, record `submitted` with reason `already submitted before this run`. Do not submit a duplicate.
+
+Then open the submit URL, read pricing and terms on the live page, then choose one: submit, skip with a reason, or hand to a human. If the live page shows Turnstile, reCAPTCHA, or another CAPTCHA, record `needs-human` and continue. Do not solve it. A CSV captcha value is a hint. Trust the live page. If the terms say an AI agent should not submit, skip and quote that line. Click the filled form's submit control, such as Submit for review. Leave a Recommend, vote, or upvote button on another listing unclicked. Decode HTML entities in a stored name before treating two listings as different.
 
 Skip when the free path needs a badge, a link back, a follow, or an upvote or comment chore, unless the human approves that exact chore. When the page says no free week is open, every free slot is booked, or a free listing requires payment, stop that directory with `skipped` and quote the page. A Pay button, a priced plan, or a total today above $0 is a stop unless paid mode is on and the user approved that charge.
 
@@ -108,7 +110,7 @@ Skip when the free path needs a badge, a link back, a follow, or an upvote or co
 Use the intake fields only. Copy rules are in `playbook/copy-guidelines.md`. Blockers are in `playbook/blockers.md`.
 
 - Shorten a field when the directory allows fewer characters. Never pad a short description and never invent copy.
-- Pick Platforms and Categories from the options on the page, using `platforms`, `categories`, `category`, and `tags`. If a required category has no matching option, record `needs-human` with `no category option matches`.
+- Pick Platforms and Categories from the options on the page, using `platforms`, `categories`, `category`, and `tags`. If the category field is optional, or the intake category is blank, leave it empty or pick only an option that matches `categories` or `tags`. Do not invent a category. Record `needs-human` with `no category option matches` only when the category is required and no option matches.
 - Leave badge embeds, reciprocal-link fields, and "feature me" checkboxes empty.
 - Untick newsletter and marketing boxes unless the intake says to tick them.
 - Upload the intake logo and screenshots. Do not invent images.
@@ -138,8 +140,8 @@ Allowed statuses:
 
 | Status | When to use it |
 | --- | --- |
-| `live` | You opened the public listing and the product is on that page. `--live-url` is required. Read `rel` yourself before setting `--link-type`. |
-| `submitted` | The site accepted the form or said the listing is in review. |
+| `live` | You opened the public listing and the product is on that page. `--live-url` is required. Read `rel` yourself before setting `--link-type`. If the listing existed before this run, say `already listed before this run` in `--reason`. |
+| `submitted` | The site accepted the form or said the listing is in review or queued. If that submission existed before this run, say `already submitted before this run`. |
 | `awaiting-email` | The site asked for a confirmation code or link you have not finished. |
 | `needs-human` | CAPTCHA, Turnstile, 2FA, phone, or a paid upgrade is waiting on the user. |
 | `skipped` | No free path, badge required, terms forbid it, or the intake cannot fill a required fact. |
@@ -153,9 +155,12 @@ Template: `reports/log.template.csv`.
 
 ```bash
 python3 queue_cli.py report --run runs/your-product/
+python3 queue_cli.py report --run runs/your-product/ --intake intake.yml
 ```
 
-That writes `runs/your-product/report.md` with counts by status, a live URL table, a submitted and pending table, a needs-human checklist for the founder, and the day-30 re-scan prompt. The CSV log sits beside it.
+If the intake name was corrected after `init`, pass `--intake` so the report uses the reviewed product name.
+
+That writes `runs/your-product/report.md` with the Why Won't AI logo, counts by status, a live URL table, a submitted and awaiting-email table, the pending directory list, a needs-human checklist for the founder, the credit line, and the day-30 re-scan prompt. Pending rows are not submitted. The product name can change. The Why Won't AI branding stays. The CSV log sits beside it.
 
 Check again at day 14 and day 30. Confirm the listing is live, save the live URL, and read `rel` on the visit link. Do not resubmit before the directory's stated wait has passed. Update those rows with `record`, then run `report` again.
 

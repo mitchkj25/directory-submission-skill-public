@@ -44,6 +44,62 @@ def test_draft_uses_only_facts_from_the_fixture_pages():
     assert "Invented" not in text
 
 
+def test_draft_prefers_site_name_and_clips_one_line_on_a_sentence():
+    html = """<!DOCTYPE html>
+<html>
+<head>
+  <title>Why Example Mention My Product? SEO on Autopilot</title>
+  <meta name="description" content="See what Googlebot, Bingbot and 4 AI crawlers get from your site and what AI says about you. Then fix it with a 30-day plan, pull requests and Ask Why.">
+  <meta property="og:title" content="Why Example Mention My Product?">
+  <meta property="og:site_name" content="Why Example">
+</head>
+<body>
+  <p>Why Example finds what stops assistants from naming a product, then writes the fixes.</p>
+</body>
+</html>
+"""
+
+    def getter(url: str) -> str:
+        if url.rstrip("/") == "https://why.example":
+            return html
+        raise FileNotFoundError(url)
+
+    intake = draft_intake("https://why.example", getter)
+    assert intake["product_name"] == "Why Example"
+    assert intake["one_line"] == "See what Googlebot, Bingbot and 4 AI crawlers get from your site and what AI says about you."
+    assert not intake["one_line"].endswith("Then")
+    assert len(intake["one_line"]) <= 100
+
+
+def test_draft_keeps_a_short_complete_sentence_and_prefers_a_named_logo():
+    html = """<!DOCTYPE html>
+<html>
+<head>
+  <title>Example Tickets</title>
+  <meta name="description" content="Same seats. Lower price. Example compares every major site so you always pay the cheapest price for the exact same seats.">
+  <meta property="og:image" content="https://cdn.example/generated_image.png">
+  <link rel="icon" href="https://cdn.example/generated_image.png">
+</head>
+<body>
+  <div data-logo-src="https://cdn.example/brand-logo-transparent.png"></div>
+  <img src="https://cdn.example/hero-desktop.png" alt="Product on a laptop">
+</body>
+</html>
+"""
+
+    def getter(url: str) -> str:
+        if url.rstrip("/") == "https://tickets.example":
+            return html
+        raise FileNotFoundError(url)
+
+    intake = draft_intake("https://tickets.example", getter)
+    assert intake["one_line"] == "Same seats. Lower price."
+    assert "cheapest" not in intake["one_line"]
+    assert intake["logo_url"] == "https://cdn.example/brand-logo-transparent.png"
+    assert "generated_image.png" not in intake["logo_url"]
+    assert "https://cdn.example/generated_image.png" in intake["screenshot_urls"]
+
+
 def test_a_model_fact_that_is_not_on_the_page_is_dropped():
     intake = draft_intake(HOME, _getter)
 

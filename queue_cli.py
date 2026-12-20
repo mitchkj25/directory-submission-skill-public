@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 from datetime import date
@@ -19,8 +20,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DIRECTORIES = ROOT / "directories" / "directories.csv"
+DEFAULT_LOGO = ROOT / "reports" / "brand" / "logo-full-green.png"
 DEFAULT_BATCH = 15
 CREDIT = "Report generated with Why Won't AI"
+BRAND = "Why Won't AI"
 SCAN_URL = (
     "https://whywontai.com/?utm_source=github&utm_medium=oss"
     "&utm_campaign=dir-skill&utm_content=skill-step7&ref=gh#free-scan"
@@ -102,6 +105,13 @@ def load_intake(path: Path | None) -> dict[str, Any]:
     if not isinstance(loaded, dict):
         raise QueueError("intake file must be a YAML mapping")
     return loaded
+
+
+def intake_is_draft(intake: dict[str, Any]) -> bool:
+    raw = intake.get("draft")
+    if isinstance(raw, str):
+        return raw.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(raw)
 
 
 def paid_mode_enabled(intake: dict[str, Any], override: bool | None = None) -> bool:
@@ -447,6 +457,8 @@ def init_queue(
     product: str,
 ) -> dict[str, Any]:
     intake = load_intake(intake_path)
+    if intake_path is not None and intake_is_draft(intake):
+        raise QueueError("This intake is still a draft. Review it and set draft: false before initializing a run.")
     enabled = paid_mode_enabled(intake, paid_mode)
     skip_set = {item.strip().lower().removeprefix("www.") for item in skip_domains if item.strip()}
     rows = load_directories(directories)
@@ -521,9 +533,15 @@ def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
                 f"   account: {item.get('account_type') or 'unknown'}",
                 f"   captcha: {item.get('captcha') or 'unknown'}",
                 f"   notes: {item.get('notes') or ''}",
-                "",
             ]
         )
+        captcha = (item.get("captcha") or "").strip().lower()
+        notes = (item.get("notes") or "").lower()
+        if captcha in {"turnstile", "recaptcha"} or "turnstile" in notes or "recaptcha" in notes:
+            lines.append("   action: needs-human for CAPTCHA or Turnstile. Do not solve it. Record needs-human and continue.")
+        lines.append("")
+    lines.append("These rows stay pending until you record each one. Calling next again returns the same pending batch.")
+    lines.append("Re-read the live submit page before trusting the CSV row. Free paths go stale.")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -595,6 +613,7 @@ def render_report(queue: dict[str, Any]) -> str:
             item.get("live_url") or "",
             item.get("link_type") or "",
             item.get("recorded_on") or "",
+            item.get("reason") or "",
         ]
         for item in items
         if item.get("status") == "live"
@@ -607,7 +626,7 @@ def render_report(queue: dict[str, Any]) -> str:
             item.get("reason") or "",
         ]
         for item in items
-        if item.get("status") in {PENDING, "submitted", "awaiting-email"}
+        if item.get("status") in {"submitted", "awaiting-email"}
     ]
     human_rows = [
         [
@@ -627,35 +646,65 @@ def render_report(queue: dict[str, Any]) -> str:
         for item in items
         if item.get("status") in {"skipped", "blocked"}
     ]
+    pending_rows = [
+        [
+            item.get("name") or "",
+            item.get("submit_url") or "",
+            item.get("pricing") or "",
+        ]
+        for item in items
+        if (item.get("status") or PENDING) == PENDING
+    ]
     product = queue.get("product") or "Product"
     baseline = queue.get("baseline_score") or "not recorded"
+    logo_href = str(queue.get("logo_href") or "")
     lines = [
-        "# Why Won't AI",
-        "",
-        f"Directory submission report. Product: {product}.",
-        "",
-        f"Baseline AI-visibility scan: {baseline}",
-        "",
-        "Submitted is not live. A confirmation page is `submitted` or `awaiting-email`.",
-        "`live` is used only after someone opened the listing URL.",
-        "",
-        "## Counts",
-        "",
-        f"- Total in queue: {counts['total']}",
-        f"- pending: {counts[PENDING]}",
-        f"- live: {counts['live']}",
-        f"- submitted: {counts['submitted']}",
-        f"- awaiting-email: {counts['awaiting-email']}",
-        f"- needs-human: {counts['needs-human']}",
-        f"- skipped: {counts['skipped']}",
-        f"- blocked: {counts['blocked']}",
-        "",
-        "## Live listings",
+        f"# {BRAND}",
         "",
     ]
-    lines.extend(_table(["Directory", "Live URL", "Link type", "Checked"], live_rows))
-    lines.extend(["", "## Submitted and pending", ""])
+    if logo_href:
+        lines.extend([f"![{BRAND}]({logo_href})", ""])
+    lines.extend(
+        [
+            f"{BRAND} directory submission report. Product: {product}.",
+            "",
+            f"This report is generated with {BRAND}. The product name is the submitted product. The report branding stays {BRAND}.",
+            "",
+            f"Baseline AI-visibility scan: {baseline}",
+            "",
+            f"Free AI-visibility scan: {REPORT_SCAN_URL}",
+            "",
+            "Submitted is not live. A confirmation page is `submitted` or `awaiting-email`.",
+            "`live` is used only after someone opened the listing URL.",
+            "",
+            "## Counts",
+            "",
+            f"- Total in queue: {counts['total']}",
+            f"- pending: {counts[PENDING]}",
+            f"- live: {counts['live']}",
+            f"- submitted: {counts['submitted']}",
+            f"- awaiting-email: {counts['awaiting-email']}",
+            f"- needs-human: {counts['needs-human']}",
+            f"- skipped: {counts['skipped']}",
+            f"- blocked: {counts['blocked']}",
+            "",
+            "## Live listings",
+            "",
+        ]
+    )
+    lines.extend(_table(["Directory", "Live URL", "Link type", "Checked", "Notes"], live_rows))
+    lines.extend(["", "## Submitted and awaiting email", ""])
     lines.extend(_table(["Directory", "Status", "Proof URL", "Notes"], submitted_rows))
+    lines.extend(
+        [
+            "",
+            "## Pending",
+            "",
+            f"Pending directories still in the queue: {counts[PENDING]}. They are not submitted.",
+            "",
+        ]
+    )
+    lines.extend(_table(["Directory", "Submit URL", "Pricing"], pending_rows))
     lines.extend(["", "## Needs a person", ""])
     if human_rows:
         lines.append("Hand these back to the founder. Resume only after that step is done.")
@@ -683,9 +732,40 @@ def render_report(queue: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def refresh_queue_from_intake(queue: dict[str, Any], intake_path: Path | None = None) -> dict[str, Any]:
+    """Keep the report name in sync when the intake was corrected after init."""
+    raw = str(intake_path or queue.get("intake") or "").strip()
+    if not raw:
+        return queue
+    path = Path(raw)
+    if not path.is_file():
+        return queue
+    intake = load_intake(path)
+    if intake_is_draft(intake):
+        return queue
+    name = str(intake.get("product_name") or "").strip()
+    if name:
+        queue["product"] = name
+    website = str(intake.get("website") or "").strip()
+    if website:
+        queue["website"] = website
+    baseline = str(intake.get("baseline_score") or "").strip()
+    if baseline:
+        queue["baseline_score"] = baseline
+    return queue
+
+
+def _logo_href(run_dir: Path) -> str:
+    if not DEFAULT_LOGO.is_file():
+        return ""
+    return Path(os.path.relpath(DEFAULT_LOGO, start=run_dir)).as_posix()
+
+
 def write_report(run_dir: Path, queue: dict[str, Any]) -> Path:
     path = run_paths(run_dir)["report"]
-    path.write_text(render_report(queue), encoding="utf-8")
+    branded = dict(queue)
+    branded["logo_href"] = _logo_href(run_dir)
+    path.write_text(render_report(branded), encoding="utf-8")
     return path
 
 
@@ -734,6 +814,7 @@ def build_parser() -> argparse.ArgumentParser:
     report = sub.add_parser("report", help="Write report.md from the queue.")
     report.add_argument("--run", required=True)
     report.add_argument("--baseline", default="")
+    report.add_argument("--intake", default="", help="Refresh product name and baseline from this intake before writing the report.")
     return parser
 
 
@@ -795,9 +876,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "report":
             run_dir = Path(args.run)
             queue = load_queue(run_dir)
+            refresh_queue_from_intake(queue, Path(args.intake) if args.intake else None)
             if args.baseline:
                 queue["baseline_score"] = args.baseline
-                save_queue(run_dir, queue)
+            save_queue(run_dir, queue)
             path = write_report(run_dir, queue)
             print(path)
             return 0

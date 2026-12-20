@@ -20,7 +20,7 @@ Playwright is not required for the default Chrome workflow.
 
 ### 1. Run the free baseline scan
 
-Open the free scan and save the score. A zero is a real baseline.
+Open the free scan and save the score. A zero is a real baseline. The website scan needs no account and no API key.
 
 https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&utm_content=readme&ref=gh#free-scan
 
@@ -30,7 +30,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 python3 intake/draft_from_site.py https://example.com --out intake.yml
 ```
 
-The draft copies only what is on the homepage, about page, and pricing page. Review it, set `contact_email` to the dedicated inbox for this product, keep `paid_mode: false`, and set `draft: false` before submitting. Do not commit the intake file.
+The draft copies only what is on the homepage, about page, and pricing page. Review it, set `contact_email` to the dedicated inbox for this product, keep `paid_mode: false`, and set `draft: false` before `queue_cli.py init`. A draft intake is refused. Do not commit the intake file.
 
 ### 3. Initialize the queue and submit in signed-in Chrome
 
@@ -39,7 +39,7 @@ python3 queue_cli.py init --intake intake.yml --out runs/your-product/
 python3 queue_cli.py next --run runs/your-product/ --n 15
 ```
 
-`init` writes `runs/your-product/queue.json` and `log.csv` from `directories/directories.csv`. Paid-only rows stay out while `paid_mode` is false. Badge-required rows stay out unless you pass `--include-badge`. Optional filters: `--no-badge`, `--category`, `--limit`, `--skip-domains`.
+`init` writes `runs/your-product/queue.json` and `log.csv` from `directories/directories.csv`. Paid-only rows stay out while `paid_mode` is false. Badge-required rows stay out unless you pass `--include-badge`. `--no-badge` is already the default. Optional filters: `--category`, `--limit`, `--skip-domains`.
 
 Point Claude Code, Cursor, Codex, Grok Bot, or another browser-capable agent at [SKILL.md](SKILL.md) and the intake file. The agent works in **your** signed-in Chrome session, uses existing Google and directory logins, and records each outcome:
 
@@ -58,9 +58,10 @@ Pause for the founder only on a CAPTCHA or Turnstile, a 2FA or phone code, or a 
 
 ```bash
 python3 queue_cli.py report --run runs/your-product/
+python3 queue_cli.py report --run runs/your-product/ --intake intake.yml
 ```
 
-That writes `report.md` and keeps `log.csv` current. The report separates `live`, `submitted`, `awaiting-email`, `needs-human`, `skipped`, and `blocked`. A confirmation page is not a live listing. On day 30, check which listings are actually live, update those rows, run `report` again, and repeat the free scan.
+That writes `report.md` and keeps `log.csv` current. The report is branded as Why Won't AI, includes the logo, the credit line, and the free scan link. It separates `live`, `submitted`, `awaiting-email`, `needs-human`, `skipped`, and `blocked`, and it still lists pending directories. Pending rows are not submitted. A confirmation page is not a live listing. Correcting the product name does not change the Why Won't AI branding. On day 30, check which listings are actually live, update those rows, run `report` again, and repeat the free scan.
 
 An updated directory list is an optional free Why Won't AI account. That step is off unless the person opts in and gives an email. Nothing is sent until then:
 
@@ -68,7 +69,7 @@ An updated directory list is an optional free Why Won't AI account. That step is
 python3 intake/list_feed.py --website https://example.com --email person@example.com --opt-in
 ```
 
-That posts to `{WHYWONTAI_API_BASE}/api/directory-skill/signup` (default base `https://whywontai.com`). The site still needs to provide that route. See the contract below.
+That posts to `{WHYWONTAI_API_BASE}/api/directory-skill/signup` (default base `https://whywontai.com`). The account is never required. See the contract below.
 
 ## Run it
 
@@ -134,9 +135,9 @@ https://whywontai.com/auth?utm_source=github&utm_medium=oss&utm_campaign=dir-ski
 
 ## Optional scan account
 
-There is no email signup endpoint on whywontai.com today. The MCP server at `https://mcp.whywontai.com/` exposes `scan_site`, and that call needs an API key from an account that already exists.
+The optional list-feed signup posts to `https://whywontai.com/api/directory-skill/signup`. A request without opt-in is rejected. The MCP server at `https://mcp.whywontai.com/` exposes `scan_site`, and that call needs an API key from an account that already exists.
 
-Until a public route exists, the skill posts this body only after `--opt-in` and an email:
+The skill posts this body only after `--opt-in` and an email:
 
 `POST {WHYWONTAI_API_BASE}/api/directory-skill/signup`
 
@@ -153,6 +154,8 @@ python3 -m pip install -r requirements.txt
 python3 -m playwright install chromium
 python3 -m pytest
 ```
+
+`requirements.txt` includes PyYAML for the queue commands and Pillow for the test suite.
 
 Playwright Chromium is needed for the existing report PDF test and the optional headless runner tests. The default Chrome workflow does not launch Playwright.
 
