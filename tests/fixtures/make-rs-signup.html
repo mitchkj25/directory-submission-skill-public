@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<body>
+<form>
+  <label>Your email <input id="email" type="email"></label>
+  <label>make.rs/@ <input id="username" type="text" placeholder="elon"></label>
+  <div id="turnstile-host"></div>
+  <input type="hidden" name="cf-turnstile-response" id="cf-chl-widget_response">
+  <button type="submit">Create free account</button>
+</form>
+<script>
+const host = document.getElementById("turnstile-host");
+const root = host.attachShadow({ mode: "closed" });
+const frame = document.createElement("iframe");
+frame.src = "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile";
+frame.width = "300";
+frame.height = "65";
+frame.title = "Widget containing a Cloudflare security challenge";
+root.appendChild(frame);
+</script>
+</body>
+</html>

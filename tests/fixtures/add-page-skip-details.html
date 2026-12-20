@@ -1,0 +1,138 @@
+<!doctype html>
+<html>
+<body>
+<div id="log" data-back="0" data-description=""></div>
+<main id="main"></main>
+<script>
+const log = document.getElementById("log");
+const main = document.getElementById("main");
+const lose = new URLSearchParams(location.search).has("lose");
+
+function renderSite() {
+  main.innerHTML = `
+    <h1>Step 1 of 4 Website</h1>
+    <form id="listing">
+      <label for="url">Website URL</label>
+      <input id="url" name="url" type="url" required>
+      <button type="submit" id="next">Next</button>
+    </form>
+  `;
+  document.getElementById("listing").addEventListener("submit", (event) => {
+    event.preventDefault();
+    renderCategories();
+  });
+}
+
+function renderCategories() {
+  main.innerHTML = `
+    <h1>Step 3 of 4 Categories</h1>
+    <form id="cats">
+      <label for="kat">Category</label>
+      <select id="kat" name="f_KatId" required>
+        <option value="">Choose</option>
+        <option>Sports</option>
+      </select>
+      <label for="pod">Subcategory</label>
+      <select id="pod" name="f_PodkatId" disabled>
+        <option value="">Choose</option>
+      </select>
+      <p id="added">Your site will be added to: No subcategory chosen yet</p>
+      <button type="button" id="back">← Back</button>
+      <button type="submit" id="finish">Finish</button>
+    </form>
+  `;
+  const category = document.getElementById("kat");
+  const sub = document.getElementById("pod");
+  category.addEventListener("change", () => {
+    sub.disabled = false;
+    sub.innerHTML = "<option value=''>Choose</option><option value='31'>Events</option><option value='32'>Events tickets</option>";
+  });
+  sub.addEventListener("change", () => {
+    const label = sub.options[sub.selectedIndex].text;
+    document.getElementById("added").textContent = "Your site will be added to: " + label;
+  });
+  document.getElementById("back").addEventListener("click", () => {
+    log.dataset.back = String(Number(log.dataset.back || "0") + 1);
+    renderDetails();
+  });
+  document.getElementById("cats").addEventListener("submit", (event) => {
+    event.preventDefault();
+    renderEnd();
+  });
+}
+
+function renderDetails() {
+  main.innerHTML = `
+    <h1>Step 2 of 4 Details</h1>
+    <form id="details">
+      <label for="description">Description (max. 350 characters)</label>
+      <textarea id="description" name="description" maxlength="350">/assets/index-CT-fptJC.js</textarea>
+      <button type="submit" id="next">Next</button>
+    </form>
+  `;
+  const box = document.getElementById("description");
+  const remember = () => {
+    log.dataset.description = box.value;
+  };
+  box.addEventListener("input", remember);
+  document.getElementById("details").addEventListener("submit", (event) => {
+    event.preventDefault();
+    remember();
+    if (lose) {
+      renderLostCategories();
+      return;
+    }
+    renderCategories();
+    const category = document.getElementById("kat");
+    const sub = document.getElementById("pod");
+    category.value = "Sports";
+    category.dispatchEvent(new Event("change"));
+    sub.value = "32";
+    sub.dispatchEvent(new Event("change"));
+  });
+}
+
+function renderLostCategories() {
+  main.innerHTML = `
+    <h1>Step 3 of 4 Categories</h1>
+    <aside>
+      <p>BEFORE YOU SUBMIT</p>
+      <p>Submission is free.</p>
+      <p>The site must be in English.</p>
+      <p>One site can be added to many subcategories.</p>
+    </aside>
+    <form id="cats">
+      <label for="kat">Category</label>
+      <select id="kat" name="f_KatId">
+        <option value="" selected>— choose —</option>
+        <option>Furniture</option>
+      </select>
+      <label for="pod">Subcategory</label>
+      <select id="pod" name="f_PodkatId" disabled>
+        <option value="">Choose</option>
+      </select>
+      <p id="added">Your site will be added to: No subcategory chosen yet</p>
+      <button type="button" id="back">← Back</button>
+      <button type="submit" id="finish">Finish</button>
+    </form>
+  `;
+  document.getElementById("cats").addEventListener("submit", (event) => {
+    event.preventDefault();
+    log.dataset.finish = "1";
+    renderEnd();
+  });
+}
+
+function renderEnd() {
+  log.dataset.finish = "1";
+  main.innerHTML = `
+    <h1>Done</h1>
+    <p>Your site has been added.</p>
+    <p>It is now listed in these subcategories: Sports › Events tickets.</p>
+  `;
+}
+
+renderSite();
+</script>
+</body>
+</html>

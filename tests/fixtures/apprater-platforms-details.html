@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<body style="padding: 40px">
+<nav id="archive">
+  <span>Browse the archive</span>
+  <input id="archive-search" type="search" aria-label="Search apps" placeholder="Search apps">
+  <button type="button" id="archive-all">All</button>
+  <button type="button" id="archive-web">Web</button>
+  <button type="button" id="archive-ios">iOS</button>
+  <button type="button" id="archive-android">Android</button>
+  <button type="button" id="archive-windows">Windows</button>
+  <button type="button" id="archive-macos">MacOS</button>
+  <button type="button" id="archive-other">Other</button>
+</nav>
+<main>
+  <form id="listing">
+    <label for="name">App name</label>
+    <input id="name" name="name" value="Northwind Notes">
+    <label for="website">Website URL</label>
+    <input id="website" name="website" type="url" value="https://northwindnotes.example">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" placeholder="Mention screenshots of the product"></textarea>
+    <label for="image">Image URL</label>
+    <input id="image" name="imageUrl" type="url">
+    <label for="tags">Tags optional, comma separated</label>
+    <input id="tags" name="tags">
+    <details id="platforms-details">
+      <summary id="platforms">
+        <span id="platform-face">Select platforms</span>
+        <span aria-hidden="true">▾</span>
+      </summary>
+      <fieldset>
+        <legend>Platforms</legend>
+        <label id="opt-web"><input id="box-web" type="checkbox" name="platform" value="Web"> Web</label>
+        <label id="opt-ios"><input id="box-ios" type="checkbox" name="platform" value="iOS"> iOS</label>
+        <label id="opt-android"><input id="box-android" type="checkbox" name="platform" value="Android"> Android</label>
+        <label id="opt-windows"><input id="box-windows" type="checkbox" name="platform" value="windows"> windows</label>
+        <label id="opt-macos"><input id="box-macos" type="checkbox" name="platform" value="macos"> macos</label>
+        <label id="opt-other"><input id="box-other" type="checkbox" name="platform" value="Other"> Other</label>
+      </fieldset>
+    </details>
+    <button type="submit" id="send" data-submit="send">Submit for review</button>
+    <p id="done"></p>
+  </form>
+</main>
+<footer>Traffic analytics by Cloudflare</footer>
+<script>
+if (new URLSearchParams(location.search).has("noweb")) {
+  const web = document.getElementById("opt-web");
+  if (web) web.remove();
+}
+const params = new URLSearchParams(location.search);
+if (params.has("disabled")) {
+  const box = document.getElementById("box-web");
+  if (box) box.disabled = true;
+}
+const listing = document.getElementById("listing");
+const send = document.getElementById("send");
+function addRequired(id, labelText) {
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.textContent = labelText;
+  const input = document.createElement("input");
+  input.id = id;
+  input.name = id;
+  input.required = true;
+  input.setAttribute("aria-label", labelText);
+  listing.insertBefore(label, send);
+  listing.insertBefore(input, send);
+}
+if (params.has("referral")) addRequired("referral", "Referral code");
+if (params.has("formsearch")) addRequired("form-search", "Search apps");
+if (params.has("novalidate")) listing.noValidate = true;
+const details = document.getElementById("platforms-details");
+const face = document.getElementById("platform-face");
+document.getElementById("platforms").addEventListener("click", () => {
+  details.dataset.opened = "1";
+});
+const sticky = params.has("sticky") || params.has("keepface");
+const webLabel = document.getElementById("opt-web");
+if (webLabel) {
+  webLabel.addEventListener("click", () => {
+    const box = document.getElementById("box-web");
+    if (!box || box.disabled) return;
+    box.checked = true;
+    if (!sticky) face.textContent = "Web";
+  });
+}
+for (const id of ["opt-ios", "opt-android", "opt-windows", "opt-macos", "opt-other", "archive-web", "archive-ios", "archive-android", "archive-windows", "archive-macos", "archive-other", "archive-all"]) {
+  const node = document.getElementById(id);
+  if (!node) continue;
+  node.addEventListener("click", () => {
+    node.dataset.clicked = "1";
+  });
+}
+send.addEventListener("click", (event) => {
+  event.preventDefault();
+  const count = Number(event.currentTarget.dataset.clicks || "0") + 1;
+  event.currentTarget.dataset.clicks = String(count);
+  const box = document.getElementById("box-web");
+  if (box && box.checked) {
+    document.getElementById("done").textContent = "Your app has been submitted for review";
+  } else {
+    document.getElementById("done").textContent = "Choose at least one platform";
+  }
+});
+if (params.has("dsk")) send.removeAttribute("id");
+</script>
+</body>
+</html>

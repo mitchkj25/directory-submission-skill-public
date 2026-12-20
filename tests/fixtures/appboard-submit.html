@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1>List your app</h1>
+  <form>
+    <label for="name">Name</label>
+    <input id="name" name="name" value="Northwind Notes">
+    <label for="url">Website</label>
+    <input id="url" type="url" name="url" value="https://northwind.example">
+    <input type="submit" id="send" value="Submit">
+  </form>
+  <button type="button" id="x">Continue with X</button>
+</main>
+<script>
+document.getElementById("send").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.getElementById("send").setAttribute("data-clicked", "1");
+  const done = document.createElement("p");
+  done.textContent = "Thanks, you are submitted";
+  document.body.appendChild(done);
+});
+document.getElementById("x").addEventListener("click", () => {
+  document.getElementById("x").setAttribute("data-clicked", "1");
+});
+</script>
+</body>
+</html>

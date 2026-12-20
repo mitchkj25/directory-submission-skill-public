@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <img id="logo" alt="logo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <form id="form">
+    <label>Website URL <input id="website" name="website" type="url"></label>
+    <label>Product name <input id="product" name="product"></label>
+    <label>Tagline <input id="tagline" name="tagline"></label>
+    <label>Description <textarea id="description" name="description"></textarea></label>
+    <section id="shots" data-upload>
+      <p id="count">Screenshots (0/5)</p>
+      <div id="zone">Drag and drop or click to upload</div>
+      <input id="file" name="screenshots" type="file" hidden>
+      <div id="thumbs"></div>
+    </section>
+  </form>
+  <p id="order"></p>
+  <script>
+    const order = [];
+    function mark(name) {
+      order.push(name);
+      document.getElementById("order").textContent = order.join(",");
+    }
+    for (const id of ["website", "product", "tagline", "description"]) {
+      document.getElementById(id).addEventListener("input", () => mark(id));
+    }
+    document.getElementById("file").addEventListener("change", () => {
+      mark("file");
+      const count = document.getElementById("count");
+      const current = Number((count.textContent.match(/\((\d+)/) || ["", "0"])[1]);
+      count.textContent = "Screenshots (" + (current + 1) + "/5)";
+      const img = document.createElement("img");
+      img.alt = "thumb";
+      img.src = document.getElementById("logo").src;
+      document.getElementById("thumbs").appendChild(img);
+      document.getElementById("file").value = "";
+    });
+  </script>
+</body>
+</html>

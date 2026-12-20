@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1>Submit</h1>
+  <form>
+    <label>TOOL NAME</label>
+    <input name="name" required>
+    <label>WEBSITE URL</label>
+    <input name="url" type="url" required>
+    <label>TAGLINE</label>
+    <input name="tagline" required>
+    <label>DESCRIPTION</label>
+    <textarea name="description"></textarea>
+    <label>CATEGORY</label>
+    <select name="category" required>
+      <option>Productivity</option>
+      <option>Developer Tools</option>
+      <option>Design</option>
+      <option>Marketing</option>
+      <option>AI</option>
+      <option>Analytics</option>
+      <option>Finance</option>
+      <option>No-Code</option>
+      <option>Security</option>
+      <option>Other</option>
+    </select>
+    <label>TAGS</label>
+    <input name="tags">
+    <label>PRICING</label>
+    <select name="pricing">
+      <option>Freemium</option>
+    </select>
+    <p>WHAT IS 6 + 8</p>
+    <input name="math_answer">
+    <input name="extra" placeholder="Notes">
+    <details>
+      <summary>Add more details</summary>
+      <label>web <input type="checkbox" name="platform" value="web"></label>
+      <label>ios <input type="checkbox" name="platform" value="ios"></label>
+    </details>
+    <button type="button">Continue</button>
+  </form>
+</main>
+</body>
+</html>

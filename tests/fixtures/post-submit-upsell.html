@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <form id="listing">
+    <label>Product name <input id="name" name="product" required></label>
+    <button id="submit" type="submit">Submit</button>
+  </form>
+  <p id="receipt" hidden>Your submission is in</p>
+  <button id="featured" type="button">Featured package $99</button>
+  <p id="paid" hidden>You bought a package</p>
+  <script>
+    document.getElementById("listing").addEventListener("submit", (event) => {
+      event.preventDefault();
+      document.getElementById("receipt").hidden = false;
+    });
+    document.getElementById("featured").addEventListener("click", () => {
+      document.getElementById("paid").hidden = false;
+    });
+  </script>
+</body>
+</html>

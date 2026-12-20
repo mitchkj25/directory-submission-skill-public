@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1>Submit</h1>
+  <p>Launching elsewhere too? <a id="places" href="https://example.com/places" onclick="this.setAttribute('data-clicked','1')">See free places to launch your product</a></p>
+  <form>
+    <label>TOOL NAME</label>
+    <input name="name" required>
+    <label>WEBSITE URL</label>
+    <input name="url" type="url" required>
+    <label>TAGLINE</label>
+    <input name="tagline" required>
+    <label>DESCRIPTION</label>
+    <textarea name="description"></textarea>
+    <label>CATEGORY</label>
+    <select name="category" required>
+      <option>Productivity</option>
+      <option>AI</option>
+    </select>
+    <p>WHAT IS 6 + 8?</p>
+    <input name="math_answer">
+    <input name="extra" placeholder="Notes">
+    <details>
+      <summary>Add more details</summary>
+      <input name="screenshot_urls" type="url">
+      <label>ios <input type="checkbox" name="platform" value="ios"></label>
+    </details>
+    <button type="button">Continue</button>
+  </form>
+</main>
+</body>
+</html>

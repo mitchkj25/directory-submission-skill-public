@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <label for="categories">Categories, up to 3</label>
+  <input id="categories" role="combobox" aria-controls="list">
+  <ul id="list" hidden></ul>
+  <p id="picked"></p>
+  <p id="count">Screenshots (2/5)</p>
+  <script>
+    const all = ["Sports", "Movie & Entertainment", "E-Commerce", "Design", "Marketing"];
+    const input = document.getElementById("categories");
+    const list = document.getElementById("list");
+    const picked = [];
+    function itemsFor(query) {
+      const needle = (query || "").toLowerCase();
+      if (!needle) return all;
+      if (needle === "sports" || needle === "sport") return ["Sports"];
+      if (needle === "concerts" || needle === "concert" || needle === "events" || needle === "event") return ["Movie & Entertainment"];
+      if (needle === "tickets" || needle === "ticket") return ["E-Commerce"];
+      return all.filter((item) => item.toLowerCase().includes(needle));
+    }
+    function show(query) {
+      list.hidden = false;
+      list.innerHTML = itemsFor(query).map((item) => '<li role="option">' + item + "</li>").join("");
+    }
+    input.addEventListener("focus", () => show(input.value));
+    input.addEventListener("input", () => show(input.value));
+    list.addEventListener("click", (event) => {
+      const option = event.target.closest("[role=option]");
+      if (!option || picked.length >= 3) return;
+      picked.push(option.textContent);
+      document.getElementById("picked").textContent = picked.join("|");
+      input.value = "";
+    });
+  </script>
+</body>
+</html>

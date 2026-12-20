@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1 id="step">Step 1 of 4</h1>
+  <label for="url">Website URL</label>
+  <input id="url" type="url" name="url" value="https://northwindnotes.example">
+  <button type="button" id="fetch">Fetch details</button>
+  <button type="button" id="skip">Skip, fill in by hand</button>
+  <section hidden>
+    <h2>Step 2 of 4</h2>
+    <button type="button" id="continue">Continue</button>
+  </section>
+</main>
+<script>
+document.getElementById("fetch").addEventListener("click", () => {
+  document.getElementById("fetch").setAttribute("data-clicked", "1");
+  document.getElementById("step").textContent = "Step 2 of 4";
+  const done = document.createElement("p");
+  done.textContent = "Thanks, you are submitted";
+  document.body.appendChild(done);
+});
+document.getElementById("continue").addEventListener("click", () => {
+  document.getElementById("continue").setAttribute("data-clicked", "1");
+});
+</script>
+</body>
+</html>

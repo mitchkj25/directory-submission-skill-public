@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<body style="padding: 40px">
+<nav><a href="/login">Sign in</a></nav>
+<header>
+  <form>
+    <label for="hero-mail">The weekly email</label>
+    <input id="hero-mail" name="weekly" type="email" placeholder="The weekly email">
+  </form>
+</header>
+<main>
+  <section>
+    <h2>BUILD SOMETHING GOOD?</h2>
+    <p>Put your product in front of curious people. Share the app, the story behind it.</p>
+    <form id="listing">
+      <label for="name">Name</label>
+      <input id="name" name="name">
+      <label for="tags">Tags</label>
+      <input id="tags" name="tags">
+      <label for="x">X username</label>
+      <input id="x" name="x_username">
+      <label for="contact">Email</label>
+      <input id="contact" name="email" type="email">
+      <button type="submit" id="send">Submit for review</button>
+    </form>
+  </section>
+  <section>
+    <h2>Temple Tools</h2>
+    <p>Free to launch</p>
+    <button type="button" id="recommend">★ Recommend Temple Tools</button>
+    <button type="button" id="upvote">Upvote Temple Tools</button>
+  </section>
+</main>
+<footer>
+  <form>
+    <label for="foot-mail">The weekly email</label>
+    <input id="foot-mail" name="weekly" type="email">
+  </form>
+</footer>
+<script>
+document.getElementById("send").addEventListener("click", (event) => {
+  event.preventDefault();
+  const count = Number(event.currentTarget.dataset.clicks || "0") + 1;
+  event.currentTarget.dataset.clicks = String(count);
+  event.currentTarget.setAttribute("data-clicked", "1");
+  const done = document.createElement("p");
+  done.textContent = "Thanks, you are submitted";
+  document.body.appendChild(done);
+});
+for (const id of ["recommend", "upvote"]) {
+  document.getElementById(id).addEventListener("click", (event) => {
+    event.currentTarget.setAttribute("data-clicked", "1");
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<body style="padding: 40px">
+<aside class="q-home-form-card">
+  <h2>Add your site. It is free.</h2>
+  <form class="q-form">
+    <label>Site URL<input id="url" name="url" type="url" placeholder="https://yourapp.com" required></label>
+    <label>Email<input id="email" name="email" type="email" placeholder="you@domain.com" required></label>
+    <label>Site Name<input id="name" name="name" placeholder="Product name" required></label>
+    <label>Description<textarea id="description" name="description" placeholder="Describe what your site does" required></textarea></label>
+    <label>Category
+      <select id="category" name="category" required>
+        <option value="" selected>Select a category</option>
+        <option value="SaaS">SaaS</option>
+        <option value="AI">AI</option>
+        <option value="Marketing">Marketing</option>
+      </select>
+    </label>
+    <button type="submit" id="free">List it free</button>
+  </form>
+</aside>
+<p><a id="ad" href="/advertise?placement=CATEGORY">$69.99 Choose Category</a></p>
+<p id="done"></p>
+<script>
+document.getElementById("free").addEventListener("click", (event) => {
+  event.preventDefault();
+  const count = Number(event.currentTarget.dataset.clicks || "0") + 1;
+  event.currentTarget.dataset.clicks = String(count);
+  document.getElementById("done").textContent = "Published: /s/northwindnotes";
+});
+document.getElementById("ad").addEventListener("click", (event) => {
+  event.preventDefault();
+  event.currentTarget.dataset.clicked = "1";
+});
+</script>
+</body>
+</html>

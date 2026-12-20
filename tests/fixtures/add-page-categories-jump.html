@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<body>
+<header>
+  <form role="search">
+    <input type="search" name="q" placeholder="Search">
+    <button type="submit">Search</button>
+  </form>
+</header>
+<main>
+  <h1 id="heading">Step 1 of 4 Website</h1>
+  <form id="listing">
+    <label for="url">Website URL</label>
+    <input id="url" name="url" type="url" required>
+    <button type="submit" id="next">Next</button>
+  </form>
+</main>
+<script>
+document.getElementById("listing").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const next = document.getElementById("next");
+  if (next) next.setAttribute("data-clicked", "1");
+  document.querySelector("main").innerHTML = `
+    <h1 id="heading">Step 3 of 4 Categories</h1>
+    <form id="cats">
+      <label for="kat">Category</label>
+      <select id="kat" name="f_KatId" required>
+        <option value="">Choose</option>
+        <option>Sports</option>
+      </select>
+      <label for="pod">Subcategory</label>
+      <select id="pod" name="f_PodkatId" disabled>
+        <option value="">Choose</option>
+      </select>
+      <p id="added">Your site will be added to: No subcategory chosen yet</p>
+      <button type="submit" id="finish">Finish</button>
+    </form>
+  `;
+  const category = document.getElementById("kat");
+  const sub = document.getElementById("pod");
+  category.addEventListener("change", () => {
+    sub.disabled = false;
+    sub.innerHTML = "<option value=''>Choose</option><option value='31'>Events</option><option value='32'>Events tickets</option>";
+  });
+  sub.addEventListener("change", () => {
+    const label = sub.options[sub.selectedIndex].text;
+    document.getElementById("added").textContent = "Your site will be added to: " + label;
+    const chip = document.createElement("span");
+    chip.id = "chip";
+    chip.className = "chip";
+    chip.textContent = label;
+    sub.parentElement.insertBefore(chip, document.getElementById("finish"));
+  });
+  document.getElementById("cats").addEventListener("submit", (submitEvent) => {
+    submitEvent.preventDefault();
+    const finish = document.getElementById("finish");
+    finish.setAttribute("data-clicked", "1");
+    if (!document.getElementById("chip")) {
+      document.getElementById("added").textContent = "The site entry has not been added to any new subcategory.";
+    }
+  });
+});
+</script>
+</body>
+</html>

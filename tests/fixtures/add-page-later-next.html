@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<body>
+<header>
+  <form role="search">
+    <input type="search" name="q" placeholder="Search">
+    <button type="submit">Search</button>
+  </form>
+</header>
+<main>
+  <ol>
+    <li>1 Website</li>
+    <li aria-current="step">2 Details</li>
+  </ol>
+  <form id="listing">
+    <label for="description">Description (max. 350 characters)</label>
+    <textarea id="description">Northwind Notes stores shared notes for a small team.</textarea>
+    <label for="keywords">Keywords</label>
+    <input id="keywords" name="keywords">
+    <input type="submit" id="next" value="Next">
+  </form>
+</main>
+<script>
+document.getElementById("next").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.getElementById("next").setAttribute("data-clicked", "1");
+  const done = document.createElement("p");
+  done.textContent = "Thanks, you are submitted";
+  document.body.appendChild(done);
+});
+</script>
+</body>
+</html>

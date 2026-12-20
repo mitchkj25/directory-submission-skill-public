@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Submit your product</title>
+</head>
+<body style="padding: 40px">
+  <h1>Submit your product</h1>
+  <form id="listing">
+    <label for="product-name">Product name</label>
+    <input id="product-name" name="product_name" type="text" value="Northwind Notes" required>
+    <label for="website">Website</label>
+    <input id="website" name="website" type="url" value="https://northwindnotes.example" required>
+    <label for="referral">Referral code</label>
+    <input id="referral" name="referral" required>
+    <button id="submit-free" type="button" data-submit="send">Submit free</button>
+  </form>
+  <p id="thanks" hidden>Thanks, you are submitted</p>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const button = document.getElementById("submit-free");
+    const labels = {free: "Submit free", listing: "Submit listing", app: "Submit app", send: "Send"};
+    button.textContent = labels[params.get("label") || "free"] || "Submit free";
+    if (params.has("filled")) document.getElementById("referral").value = "FRIEND";
+    if (params.has("novalidate")) document.getElementById("listing").noValidate = true;
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      const count = Number(button.dataset.clicks || "0") + 1;
+      button.dataset.clicks = String(count);
+      document.getElementById("thanks").hidden = false;
+    });
+    if (params.has("dsk")) button.removeAttribute("id");
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+<body>
+<main class="main-feed-container is-fixed-page no-right-sidebar">
+  <p id="status">Opening your session…</p>
+  <div id="wall" hidden>
+    <a id="signin" href="/auth?next=/submit">Sign in to start</a>
+    <a id="join" href="/auth?mode=signup&next=/submit">Create a free account</a>
+    <a href="/submit/formal">Use Formal Launch</a>
+  </div>
+</main>
+<script>
+setTimeout(() => {
+  document.getElementById("status").remove();
+  document.getElementById("wall").hidden = false;
+}, 400);
+</script>
+</body>
+</html>

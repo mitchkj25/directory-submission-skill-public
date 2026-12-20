@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <label for="shot">Screenshot</label>
+  <p id="zone">Drag and drop or click to upload</p>
+  <input type="file" id="shot" accept="image/png">
+  <script>
+    document.getElementById("shot").addEventListener("change", () => {
+      const input = document.getElementById("shot");
+      if (input) input.remove();
+      document.getElementById("zone").textContent = "You can't upload files of this type.";
+    });
+  </script>
+</body>
+</html>

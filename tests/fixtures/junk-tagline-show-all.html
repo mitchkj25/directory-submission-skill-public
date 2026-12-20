@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1 id="step">Step 1 of 2</h1>
+  <label for="tagline">Tagline</label>
+  <input id="tagline" name="tagline" value="Compare resale ticket prices across major ticket sites, fees included">
+  <p id="ask">Pick a category to continue</p>
+  <div id="cats">
+    <button type="button" aria-pressed="false">AI / ML</button>
+    <button type="button" aria-pressed="false">Analytics</button>
+    <button type="button" aria-pressed="false">Design</button>
+    <button type="button" aria-pressed="false">Developer Tools</button>
+    <button type="button" id="show-all">Show all (12 more)</button>
+  </div>
+  <button type="button" id="continue">Continue</button>
+</main>
+<script>
+document.getElementById("show-all").addEventListener("click", () => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "saas";
+  button.setAttribute("aria-pressed", "false");
+  button.textContent = "SaaS";
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-pressed", "true");
+    const ask = document.getElementById("ask");
+    if (ask) ask.remove();
+  });
+  document.getElementById("cats").appendChild(button);
+  document.getElementById("show-all").remove();
+});
+document.getElementById("continue").addEventListener("click", () => {
+  const saas = document.getElementById("saas");
+  if (saas && saas.getAttribute("aria-pressed") === "true") {
+    document.getElementById("step").textContent = "Step 2 of 2";
+    const done = document.createElement("p");
+    done.textContent = "Thanks, you are submitted";
+    document.body.appendChild(done);
+  }
+});
+</script>
+</body>
+</html>

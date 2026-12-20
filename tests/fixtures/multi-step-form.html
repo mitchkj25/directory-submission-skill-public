@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Submit your product</title></head>
+<body>
+  <div id="cookie">We use cookies. <button id="accept-cookies" type="button" onclick="document.getElementById('cookie').remove()">Accept cookies</button></div>
+  <form id="step-one">
+    <label for="product-name">Product name</label>
+    <input id="product-name" name="product_name" type="text">
+    <label for="website">Website</label>
+    <input id="website" name="website" type="url">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email">
+    <button id="next" type="button" onclick="document.getElementById('step-two').hidden=false">Next</button>
+  </form>
+  <form id="step-two" hidden>
+    <label for="summary">Description</label>
+    <input id="summary" name="description" type="text">
+    <button id="submit-free" type="button" onclick="document.getElementById('thanks').hidden=false">Submit free</button>
+  </form>
+  <p id="thanks" hidden>Thanks, you are submitted</p>
+</body>
+</html>

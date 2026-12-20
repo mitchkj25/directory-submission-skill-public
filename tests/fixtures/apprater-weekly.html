@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<body style="padding: 40px">
+<p>No app, login, or editing skills required.</p>
+<header>
+  <form>
+    <label for="hero-mail">The weekly email</label>
+    <input id="hero-mail" name="weekly" type="email" required placeholder="The weekly email">
+    <button type="button" id="hero-signup">Sign up</button>
+  </form>
+</header>
+<main>
+  <form id="listing">
+    <label for="name">App name</label>
+    <input id="name" name="name" required value="Northwind Notes">
+    <label for="website">Website URL</label>
+    <input id="website" name="website" type="url" required value="https://northwindnotes.example">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" required>Shared notes for a small team.</textarea>
+    <label for="image">Image URL</label>
+    <input id="image" name="imageUrl" required value="https://northwindnotes.example/logo.png">
+    <label for="who">Your name</label>
+    <input id="who" name="your_name" required value="Ada">
+    <label for="contact">Email</label>
+    <input id="contact" name="email" type="email" required value="listings@northwind.example">
+    <button type="submit" id="send">Submit for review</button>
+    <button type="submit" id="paid">Submit for review fast-track</button>
+  </form>
+  <section>
+    <h2>Temple Tools</h2>
+    <button type="button" id="recommend">Recommend Temple Tools</button>
+    <button type="button" id="upvote">Upvote Temple Tools</button>
+  </section>
+</main>
+<footer>
+  <form>
+    <label for="foot-mail">THE WEEKLY EMAIL</label>
+    <input id="foot-mail" name="weekly_footer" type="email" required>
+    <button type="button" id="foot-signup">Sign up</button>
+  </form>
+</footer>
+<script>
+for (const id of ["send", "paid", "recommend", "upvote", "hero-signup", "foot-signup"]) {
+  document.getElementById(id).addEventListener("click", (event) => {
+    event.preventDefault();
+    const node = event.currentTarget;
+    const count = Number(node.dataset.clicks || "0") + 1;
+    node.dataset.clicks = String(count);
+    node.setAttribute("data-clicked", "1");
+  });
+}
+</script>
+</body>
+</html>

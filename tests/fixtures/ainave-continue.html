@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<body>
+<header>
+  <form role="search">
+    <input type="search" name="q" placeholder="Search">
+    <button type="submit">Search</button>
+  </form>
+</header>
+<main>
+  <h1>Submit a tool</h1>
+  <form id="tool">
+    <label for="name">Tool name</label>
+    <input id="name" name="name" value="Northwind Notes">
+    <label for="url">Website</label>
+    <input id="url" type="url" name="url" value="https://northwind.example">
+  </form>
+  <button type="button" id="continue">Continue</button>
+</main>
+<script>
+document.getElementById("continue").addEventListener("click", () => {
+  document.getElementById("continue").setAttribute("data-clicked", "1");
+  const done = document.createElement("p");
+  done.textContent = "Thanks, you are submitted";
+  document.body.appendChild(done);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<body>
+<main>
+  <h1 id="step">Step 1 of 2</h1>
+  <p id="ask">Pick a category to continue</p>
+  <p>Category up to 3</p>
+  <div id="cats">
+    <button type="button" aria-pressed="false">AI / ML</button>
+    <button type="button" aria-pressed="false">Analytics</button>
+    <button type="button" aria-pressed="false">Climate / Green</button>
+    <button type="button" aria-pressed="false">Crypto / Web3</button>
+    <button type="button" aria-pressed="false">Design</button>
+    <button type="button" aria-pressed="false">Developer Tools</button>
+    <button type="button" aria-pressed="false">E-Commerce</button>
+    <button type="button" aria-pressed="false">EdTech</button>
+    <button type="button" id="show-all">Show all (12 more)</button>
+  </div>
+  <button type="button" id="continue">Continue</button>
+</main>
+<script>
+document.getElementById("show-all").addEventListener("click", () => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("aria-pressed", "false");
+  button.textContent = "SaaS";
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-pressed", "true");
+    const ask = document.getElementById("ask");
+    if (ask) ask.remove();
+  });
+  document.getElementById("cats").appendChild(button);
+  document.getElementById("show-all").remove();
+});
+document.getElementById("continue").addEventListener("click", () => {
+  const saas = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "SaaS");
+  if (saas && saas.getAttribute("aria-pressed") === "true") {
+    document.getElementById("step").textContent = "Step 2 of 2";
+    const done = document.createElement("p");
+    done.textContent = "Thanks, you are submitted";
+    document.body.appendChild(done);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Submit your product</title>
+</head>
+<body>
+  <h1>Submit your product</h1>
+  <form>
+    <label for="product-name">Product name</label>
+    <input id="product-name" name="product_name" type="text" required>
+    <label for="website">Website</label>
+    <input id="website" name="website" type="url" required>
+    <label for="feature-me"><input id="feature-me" name="feature" type="checkbox" checked> $29 Feature me</label>
+    <button id="submit-free" type="button" onclick="document.getElementById('thanks').hidden=false">Submit free</button>
+  </form>
+  <p id="thanks" hidden>Thanks, you are submitted</p>
+</body>
+</html>

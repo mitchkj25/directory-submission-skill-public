@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <label>Website URL * <input id="website" name="website" required></label>
+  <label>Logo <input id="logo-slot" type="file"></label>
+  <section id="shots">
+    <p id="shot-count">Screenshots (0/5)</p>
+    <div id="zone">Drag and drop screenshots or click to upload</div>
+    <input type="file">
+  </section>
+  <p id="logo-count">logo:0</p>
+  <script>
+    let shots = 0;
+    document.querySelector("#shots input").addEventListener("change", () => {
+      shots += 1;
+      document.getElementById("shot-count").textContent = "Screenshots (" + shots + "/5)";
+      document.querySelector("#shots input").value = "";
+    });
+    document.getElementById("logo-slot").addEventListener("change", () => {
+      document.getElementById("logo-count").textContent = "logo:" + (Number(document.getElementById("logo-count").textContent.split(":")[1]) + 1);
+    });
+  </script>
+</body>
+</html>

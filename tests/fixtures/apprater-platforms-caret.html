@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<body style="padding: 40px">
+<nav id="archive">
+  <span>Browse the archive</span>
+  <button type="button" id="archive-all">All</button>
+  <button type="button" id="archive-web">Web</button>
+  <button type="button" id="archive-ios">iOS</button>
+  <button type="button" id="archive-android">Android</button>
+  <button type="button" id="archive-windows">Windows</button>
+  <button type="button" id="archive-macos">MacOS</button>
+  <button type="button" id="archive-other">Other</button>
+</nav>
+<main>
+  <form id="listing">
+    <label for="name">Product name</label>
+    <input id="name" name="name" placeholder="Photo Booth Pro">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" placeholder="Mention screenshots of the product"></textarea>
+    <label for="website">Website URL</label>
+    <input id="website" name="website" type="url" value="https://northwindnotes.example">
+    <label for="image">Image URL</label>
+    <input id="image" name="imageUrl" type="url">
+    <label for="tags">Tags optional, comma separated</label>
+    <input id="tags" name="tags">
+    <label for="platforms">Platforms</label>
+    <button id="platforms" type="button" role="combobox" aria-haspopup="listbox">Select platforms ⌄</button>
+    <ul id="platform-menu" hidden>
+      <li><label id="opt-web"><input type="checkbox" id="box-web" value="web"> Web</label></li>
+      <li><label id="opt-ios"><input type="checkbox" id="box-ios" value="ios"> iOS</label></li>
+      <li><label id="opt-android"><input type="checkbox" id="box-android" value="android"> Android</label></li>
+    </ul>
+    <button type="submit" id="send">Submit for review</button>
+    <p id="done"></p>
+  </form>
+</main>
+<footer>Traffic analytics by Cloudflare</footer>
+<script>
+const platforms = document.getElementById("platforms");
+const menu = document.getElementById("platform-menu");
+platforms.addEventListener("click", () => {
+  menu.hidden = false;
+  platforms.dataset.opened = "1";
+});
+document.getElementById("opt-web").addEventListener("click", () => {
+  document.getElementById("box-web").checked = true;
+  platforms.textContent = "Web";
+  platforms.dataset.value = "Web";
+  menu.hidden = true;
+});
+for (const id of ["opt-ios", "opt-android", "archive-web", "archive-ios", "archive-android", "archive-all", "archive-windows", "archive-macos", "archive-other"]) {
+  document.getElementById(id).addEventListener("click", () => {
+    document.getElementById(id).dataset.clicked = "1";
+  });
+}
+document.getElementById("send").addEventListener("click", (event) => {
+  event.preventDefault();
+  const count = Number(event.currentTarget.dataset.clicks || "0") + 1;
+  event.currentTarget.dataset.clicks = String(count);
+  if (platforms.dataset.value === "Web") {
+    document.getElementById("done").textContent = "Your app has been submitted for review";
+  }
+});
+</script>
+</body>
+</html>

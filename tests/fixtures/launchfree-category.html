@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<style>.step-panel{display:none}.step-panel.active{display:block}label{text-transform:uppercase}</style>
+</head>
+<body style="padding: 40px">
+<nav><a id="header-runway" href="submit.html">Get on the runway ↑</a></nav>
+<p>You'll receive an email confirming we received your submission.</p>
+<div class="step-labels">
+  <div class="step-label active" data-step="1">1 The Basics</div>
+  <div class="step-label" data-step="2">2 Your Launch</div>
+  <div class="step-label" data-step="3">3 About You</div>
+  <div class="step-label" data-step="4">4 Confirm</div>
+</div>
+<p id="step-hint">Step 1 of 4</p>
+<form id="listing">
+  <div class="step-panel active" id="step-1" data-step="1">
+    <h2>Tell us about your launch</h2>
+    <label>Launch Name <input id="launch-name" required></label>
+    <label for="launch-url">Launch URL</label>
+    <div class="input-with-prefix"><span class="input-prefix">https://</span><input id="launch-url" placeholder="yourdomain.com" required></div>
+    <label>Tagline <input id="tagline" maxlength="80" required></label>
+    <button type="button" id="next-1">Continue</button>
+  </div>
+  <div class="step-panel" id="step-2" data-step="2">
+    <h2>What are you building?</h2>
+    <label>Category *</label>
+    <div class="category-grid" id="category-grid">
+      <div class="cat-pill" id="pill-saas" data-val="SaaS">SaaS</div>
+      <div class="cat-pill" id="pill-devtools" data-val="Developer Tools">Dev Tools</div>
+      <div class="cat-pill" id="pill-ai" data-val="AI / ML">AI / ML</div>
+      <div class="cat-pill" id="pill-marketing" data-val="Marketing">Marketing</div>
+      <div class="cat-pill" id="pill-productivity" data-val="Productivity">Productivity</div>
+      <div class="cat-pill" id="pill-ecommerce" data-val="E-commerce">E-commerce</div>
+      <div class="cat-pill" id="pill-creator" data-val="Creator Tools">Creator Tools</div>
+      <div class="cat-pill" id="pill-fintech" data-val="Fintech">Fintech</div>
+      <div class="cat-pill" id="pill-education" data-val="Education">Education</div>
+      <div class="cat-pill" id="pill-health" data-val="Health">Health</div>
+      <div class="cat-pill" id="pill-community" data-val="Community">Community</div>
+      <div class="cat-pill" id="pill-entertainment" data-val="Entertainment">Entertainment</div>
+      <div class="cat-pill" id="pill-service" data-val="Service">Service</div>
+      <div class="cat-pill" id="pill-lifestyle" data-val="Lifestyle">Lifestyle</div>
+      <div class="cat-pill" id="pill-affiliate" data-val="Affiliate">Affiliate</div>
+      <div class="cat-pill" id="pill-travel" data-val="Travel">Travel</div>
+      <div class="cat-pill" id="pill-other" data-val="Other">Other</div>
+    </div>
+    <input type="hidden" id="category-value">
+    <p id="err-builder-story" hidden>Please share why you built this.</p>
+    <p id="err-description" hidden>Description must be at least 100 characters.</p>
+    <p id="err-category" hidden>Please select a category.</p>
+    <label for="description">Description <span class="hint">Min 100 characters</span></label>
+    <textarea id="description" maxlength="1200" required></textarea>
+    <label for="builder-story">Why did you build this?</label>
+    <textarea id="builder-story" maxlength="1000" required></textarea>
+    <button type="button" id="next-2">Continue</button>
+  </div>
+  <div class="step-panel" id="step-3" data-step="3">
+    <h2>Behind the Launch</h2>
+    <label>Your Name <input id="builder-name"></label>
+    <label>Email <input id="builder-email" type="email"></label>
+    <label for="hear-about">How did you hear about us? <span class="req">*</span></label>
+    <select id="hear-about">
+      <option value="">Select one...</option>
+      <option value="Friend / Colleague">A friend or colleague</option>
+      <option value="Other">Other</option>
+    </select>
+    <label for="agree-terms"><input type="checkbox" id="agree-terms"> I agree to the Terms of Service and Privacy Policy <span class="req">*</span></label>
+    <div class="cf-turnstile" id="turnstile"></div>
+    <button type="button" id="submit-btn">Get on The Runway</button>
+  </div>
+  <div class="step-panel" id="step-4" data-step="4">
+    <h2>You're on the runway!</h2>
+    <p>Your submission is in. Check your inbox for a confirmation.</p>
+  </div>
+</form>
+<script>
+function activate(step) {
+  for (const label of document.querySelectorAll(".step-label")) {
+    label.classList.toggle("active", label.dataset.step === String(step));
+  }
+  for (const panel of document.querySelectorAll(".step-panel")) {
+    panel.classList.toggle("active", panel.dataset.step === String(step));
+  }
+}
+document.getElementById("next-1").addEventListener("click", () => {
+  activate(2);
+});
+for (const pill of document.querySelectorAll(".cat-pill")) {
+  pill.addEventListener("click", () => {
+    for (const item of document.querySelectorAll(".cat-pill")) {
+      item.classList.remove("selected");
+      item.removeAttribute("data-picked");
+    }
+    pill.classList.add("selected");
+    pill.dataset.picked = "1";
+    document.getElementById("category-value").value = pill.dataset.val;
+    document.getElementById("err-category").hidden = true;
+  });
+}
+document.getElementById("next-2").addEventListener("click", () => {
+  const cat = document.getElementById("category-value").value;
+  const desc = document.getElementById("description").value.trim();
+  const story = document.getElementById("builder-story").value.trim();
+  const categoryError = document.getElementById("err-category");
+  const descriptionError = document.getElementById("err-description");
+  const storyError = document.getElementById("err-builder-story");
+  categoryError.hidden = true;
+  descriptionError.hidden = true;
+  storyError.hidden = true;
+  let ok = true;
+  if (!cat) { categoryError.hidden = false; ok = false; }
+  if (desc.length < 100) { descriptionError.hidden = false; ok = false; }
+  if (!story) { storyError.hidden = false; ok = false; }
+  if (!ok) return;
+  activate(3);
+});
+document.getElementById("header-runway").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.getElementById("header-runway").dataset.clicked = "1";
+});
+document.getElementById("submit-btn").addEventListener("click", () => {
+  const n = Number(document.getElementById("submit-btn").dataset.clicks || "0") + 1;
+  document.getElementById("submit-btn").dataset.clicks = String(n);
+  const heard = document.getElementById("hear-about").value;
+  if (heard && heard !== "Select one..." && document.getElementById("agree-terms").checked) activate(4);
+});
+if (location.search.indexOf("plain=1") >= 0) {
+  const widget = document.getElementById("turnstile");
+  if (widget) widget.remove();
+}
+</script>
+</body>
+</html>
