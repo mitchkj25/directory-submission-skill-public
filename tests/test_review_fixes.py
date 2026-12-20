@@ -195,3 +195,9 @@ def test_recheck_records_status_without_network():
 def test_next_warns_on_gone_submit_page():
     text = queue_cli.format_next_text([{"name": "Gone", "url_status": "404", "url_checked_on": "2026-12-21"}], 0)
     assert "answered 404 on 2026-12-21" in text
+
+
+def test_init_skips_gone_submit_pages():
+    row = {"domain": "gone.test", "name": "Gone", "submit_url": "https://gone.test/s", "url_status": "dns", "url_checked_on": "2026-12-20"}
+    reason = queue_cli.skip_reason_for_init(row, intake={}, paid_mode=False, skip_badges=True, category="", skip_domains=set())
+    assert reason == "submit page was gone at the 2026-12-20 check"

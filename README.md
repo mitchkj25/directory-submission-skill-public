@@ -90,6 +90,12 @@ The same rules in [SKILL.md](SKILL.md) drive every path. Signed-in Chrome is the
 
 Tests do not submit to live directories. Queue tests use a local CSV fixture. Most runner tests mock the browser and the model. One test drives headless Chromium against a local HTML form.
 
+## How the list stays useful
+
+- **Ranked by AI citations.** Each row counts how many different prompts had an AI answer that cited that directory, from 27,384 Why Won't AI answers across 10 AI engines. The queue starts with the directories that AI answers actually cite.
+- **Checked every week.** A GitHub Action opens every submit URL each Monday and records the answer. Dead pages drop out of new queues.
+- **Fed by runs.** `queue_cli.py export-updates` writes what a run learned. Send it back as an issue.
+
 ## What you get
 
 | Path | What it is |

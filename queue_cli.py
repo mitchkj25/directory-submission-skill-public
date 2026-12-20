@@ -347,6 +347,8 @@ def skip_reason_for_init(
         return "no domain"
     if not (row.get("submit_url") or "").strip():
         return "no submit url"
+    if (row.get("url_status") or "").strip() in {"404", "410", "dns"}:
+        return f"submit page was gone at the {row.get('url_checked_on') or 'last'} check"
     if category:
         wanted = category.strip().lower()
         haystack = {

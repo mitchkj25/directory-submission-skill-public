@@ -111,6 +111,8 @@ python3 queue_cli.py init --intake intake.yml --out runs/your-product/
 
 General and startup-launch directories stay eligible unless `exclude_niches` names them. A niche on the product adds those directories. It does not remove the general ones.
 
+`init` puts the directories that AI answers cite most at the front of the queue (`ai_cited_prompts`, then DR). It leaves out a directory whose submit page was gone at the weekly check (`url_status` 404, 410, or dns).
+
 Re-read the live submit page before trusting the CSV row. Free paths go stale.
 
 ## Step 2. Take the next batch and open Chrome
