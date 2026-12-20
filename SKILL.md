@@ -75,7 +75,7 @@ python3 intake/draft_from_site.py https://example.com --out intake.yml
 
 That reads the homepage, an about page, a pricing page, a linked legal page, the footer, and the page source. It copies the name, descriptions, tags, pricing sentence, logo, obvious screenshots, social links, and a public email. It also copies routine directory answers when the site states them: `vendor_name`, `company_name`, `year_founded`, `launch_date`, and `tech_stack`. `field_sources` records where each of those values came from. A copyright year is not a founding year. A technology is copied only when the page source shows it. Anything it did not find stays blank with a TODO. It does not invent facts. The file is `draft: true`. Review it, set `contact_email` to the dedicated inbox, and set `draft: false` before `queue_cli.py init`. A draft intake is refused. Keep `paid_mode: false` unless the user turned paid mode on.
 
-Before the first `queue_cli.py next`, fill every blank routine field you can from the product website and other public pages. If a routine answer is still missing, ask the user once, together, for all of those missing answers. Write the answers into the intake. Set `routine_fields_confirmed: true` after that one ask, even if the user says a fact is unknown. Leave an unknown fact blank. Do not start submissions, and do not mark directories skipped or needs-human, just because one ordinary field was absent from the first draft. `queue_cli.py next` refuses a run whose intake still has blank routine fields and no confirmation.
+Before the first `queue_cli.py next`, fill every blank routine field you can from the product website and other public pages. If a routine answer is still missing, ask the user once, together, for all of those missing answers. Write the answers into the intake. In the same ask, request the blank optional fields that `init` lists (`pricing_model`, `features`, `use_cases`, `target_audience`, `alternatives`, `video_url`, `maker_note`). They are never required. The founder writes `maker_note`; the agent never writes it. Set `routine_fields_confirmed: true` after that one ask, even if the user says a fact is unknown. Leave an unknown fact blank. Do not start submissions, and do not mark directories skipped or needs-human, just because one ordinary field was absent from the first draft. `queue_cli.py next` refuses a run whose intake still has blank routine fields and no confirmation.
 
 ### Optional account for the updated list
 
@@ -194,6 +194,14 @@ python3 reports/export_report.py --log runs/your-product/log.csv --day 1 --intak
 python3 reports/export_report.py --log runs/your-product/log.csv --day 14 --intake intake.yml
 python3 reports/export_report.py --log runs/your-product/log.csv --day 30 --intake intake.yml
 ```
+
+Send what the run learned back to the shared list. This keeps the free list current for the next founder:
+
+```sh
+python3 queue_cli.py export-updates --run runs/your-product/
+```
+
+That writes `runs/your-product/dataset-updates.csv`: each directory's outcome, reason, live URL, link type, and any text addressed to AI. It holds no email, password, or code. Attach it to an issue on this repo, or ask the founder first if the run was private.
 
 ## Step 7. Day-30 scan
 

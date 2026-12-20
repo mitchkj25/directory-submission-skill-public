@@ -47,6 +47,13 @@ do_not_say:
   - fastest notes app
   - used by thousands of teams
 allowed_categories_for_listing: [productivity, saas, notes]
+pricing_model: freemium
+features: [Shared workspaces, Page history]
+use_cases: [Team meeting notes, Project docs]
+target_audience: [Small teams]
+alternatives: []
+video_url: ""
+maker_note: ""
 baseline_score: "0"
 paid_mode: false
 ```

@@ -241,16 +241,31 @@ def _emails(parsed: _PageParser) -> str:
     return ""
 
 
+_SOCIAL_HOSTS = {
+    "x": ("x.com", "twitter.com"),
+    "linkedin": ("linkedin.com",),
+    "github": ("github.com",),
+    "youtube": ("youtube.com", "youtu.be"),
+    "producthunt": ("producthunt.com",),
+}
+
+
+def _host_is(url: str, hosts: tuple[str, ...]) -> bool:
+    host = urlparse(url).netloc.lower().split(":")[0].removeprefix("www.")
+    return any(host == item or host.endswith("." + item) for item in hosts)
+
+
 def _social(pages: list[_PageParser], home: str) -> dict[str, str]:
-    social = {"x": "", "linkedin": ""}
+    """Profile links the site itself links to. Match the host, not a substring."""
+    social = {key: "" for key in _SOCIAL_HOSTS}
     for parsed in pages:
         for href in parsed.hrefs:
             absolute = _abs(home, href)
-            lowered = absolute.lower()
-            if not social["x"] and ("twitter.com/" in lowered or "x.com/" in lowered):
-                social["x"] = absolute
-            if not social["linkedin"] and "linkedin.com/" in lowered:
-                social["linkedin"] = absolute
+            if not absolute or not urlparse(absolute).path.strip("/"):
+                continue
+            for key, hosts in _SOCIAL_HOSTS.items():
+                if not social[key] and _host_is(absolute, hosts):
+                    social[key] = absolute
     return social
 
 
@@ -694,6 +709,17 @@ def render_yaml(intake: dict) -> str:
     lines.append("social:")
     lines.append(_line("  x", social.get("x") or "", "X or Twitter URL"))
     lines.append(_line("  linkedin", social.get("linkedin") or "", "LinkedIn URL"))
+    lines.append(_line("  github", social.get("github") or "", "GitHub URL"))
+    lines.append(_line("  youtube", social.get("youtube") or "", "YouTube URL or demo video"))
+    lines.append(_line("  producthunt", social.get("producthunt") or "", "Product Hunt URL"))
+    lines.append("# Extra fields many directories ask for. Fill from the site or the founder. Never guess.")
+    lines.append("pricing_model: # free | freemium | paid | open-source, only if the pricing page shows it")
+    lines.append("features: [] # TODO short feature list from the site")
+    lines.append("use_cases: [] # TODO use cases the site names")
+    lines.append("target_audience: [] # TODO who the site says it is for")
+    lines.append("alternatives: [] # TODO products the founder says it replaces")
+    lines.append("video_url: # TODO demo video, if one exists")
+    lines.append("maker_note: # TODO a first-person note from the founder, written by the founder")
     lines.append("allowed_categories_for_listing: [] # TODO niches this product may join")
     lines.append("exclude_niches: []")
     lines.append("do_not_say: [] # TODO claims you cannot support")

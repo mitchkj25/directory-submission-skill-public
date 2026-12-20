@@ -74,3 +74,40 @@ def test_real_dataset_has_one_row_per_site_after_dedupe():
     kept, _ = queue_cli.drop_same_site(rows)
     keys = [queue_cli.site_key(row) for row in kept]
     assert len(keys) == len(set(keys))
+
+
+def test_social_matches_host_not_substring():
+    html = (
+        '<a href="https://www.netflix.com/title/1">Watch</a>'
+        '<a href="https://x.com/acme">X</a>'
+        '<a href="https://github.com/acme/app">Code</a>'
+    )
+    parsed = draft_from_site.parse_html(html)
+    social = draft_from_site._social([parsed], "https://acme.test")
+    assert social["x"] == "https://x.com/acme"
+    assert social["github"] == "https://github.com/acme/app"
+
+
+def test_report_caps_pending_rows():
+    items = [{"name": f"D{i}", "status": "pending", "submit_url": "https://d.test"} for i in range(40)]
+    text = queue_cli.render_report({"items": items, "logo_href": "x"})
+    assert "15 more pending directories" in text
+
+
+def test_export_updates_skips_pending_and_secrets(tmp_path):
+    queue = {
+        "items": [
+            {"name": "A", "domain": "a.test", "status": "live", "live_url": "https://a.test/p", "email_used": "me@x.test", "recorded_on": "2026-12-19"},
+            {"name": "B", "domain": "b.test", "status": "pending"},
+        ]
+    }
+    path = queue_cli.export_updates(tmp_path, queue)
+    text = path.read_text()
+    assert "a.test" in text and "b.test" not in text
+    assert "me@x.test" not in text
+
+
+def test_next_shows_wait_and_ai_warning():
+    text = queue_cli.format_next_text([{"name": "W", "typical_wait": "5 days", "hidden_ai_instructions": "yes"}], 0)
+    assert "stated wait: 5 days" in text
+    assert "text addressed to AI" in text

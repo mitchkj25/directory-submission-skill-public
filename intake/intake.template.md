@@ -40,6 +40,15 @@ social:
   x:
   linkedin:
 do_not_say: [] # claims you cannot support
+pricing_model: # free | freemium | paid | open-source
+features: [] # short feature list, from the site
+use_cases: [] # use cases the site names
+target_audience: [] # who the product is for, in the founder's words
+alternatives: [] # products it replaces, as the founder states them
+video_url: # demo video, if one exists
+maker_note: # first-person note written by the founder. The agent never writes it.
+faqs: [] # optional question and answer pairs from the site
+baseline_score: # free scan score from step 0. A zero is a real baseline.
 paid_mode: false
 # Default Chrome workflow uses the founder's signed-in session, including Google.
 # signup_path is for the optional headless runner. email creates a directory password.
