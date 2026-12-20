@@ -1,0 +1,458 @@
+"""Draft an intake YAML from a product site. Facts come from the pages only.
+
+Unknown fields stay blank with a TODO comment. The file is marked draft: true
+until a person reviews it. A live directory run refuses a draft intake.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = ROOT / "runners" / "openrouter"
+if str(RUNNER) not in sys.path:
+    sys.path.insert(0, str(RUNNER))
+
+ONE_LINE_LIMIT = 100
+SHORT_LIMIT = 160
+LONG_LIMIT = 500
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_SKIP_EMAIL = re.compile(r"noreply|no-reply|example@|wixpress|sentry", re.I)
+
+
+class _PageParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title_parts: list[str] = []
+        self.in_title = False
+        self.skip = 0
+        self.metas: list[tuple[str, str, str]] = []
+        self.links: list[tuple[str, str]] = []
+        self.hrefs: list[str] = []
+        self.images: list[tuple[str, str]] = []
+        self.paragraphs: list[str] = []
+        self._buf: list[str] = []
+        self._capture = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr = {key: value or "" for key, value in attrs}
+        if tag in {"script", "style", "noscript"}:
+            self.skip += 1
+        if tag == "title":
+            self.in_title = True
+        if tag == "meta":
+            self.metas.append((attr.get("name", ""), attr.get("property", ""), attr.get("content", "")))
+        if tag == "link":
+            self.links.append((attr.get("rel", ""), attr.get("href", "")))
+        if tag == "a" and attr.get("href"):
+            self.hrefs.append(attr["href"])
+            if attr["href"].startswith("mailto:"):
+                self.paragraphs.append(attr["href"])
+        if tag == "img":
+            self.images.append((attr.get("src", ""), attr.get("alt", "")))
+        if tag in {"p", "h1", "h2", "li"} and self.skip == 0:
+            self._capture = True
+            self._buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self.in_title = False
+        if tag in {"script", "style", "noscript"} and self.skip:
+            self.skip -= 1
+        if tag in {"p", "h1", "h2", "li"} and self._capture:
+            text = " ".join("".join(self._buf).split())
+            if text:
+                self.paragraphs.append(text)
+            self._capture = False
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title and self.skip == 0:
+            self.title_parts.append(data)
+        if self.skip:
+            return
+        if self._capture:
+            self._buf.append(data)
+
+
+def _clip(text: str, limit: int) -> str:
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= limit:
+        return cleaned
+    cut = cleaned[:limit].rsplit(" ", 1)[0]
+    return cut or cleaned[:limit]
+
+
+def _same_host(url: str, home: str) -> bool:
+    host = urlparse(url).netloc.lower().removeprefix("www.")
+    origin = urlparse(home).netloc.lower().removeprefix("www.")
+    return bool(host) and host == origin
+
+
+def _meta(page: _PageParser, name: str = "", prop: str = "") -> str:
+    for meta_name, meta_prop, content in page.metas:
+        if name and meta_name.lower() == name:
+            return content.strip()
+        if prop and meta_prop.lower() == prop:
+            return content.strip()
+    return ""
+
+
+def _abs(base: str, href: str) -> str:
+    if not href or href.startswith(("data:", "javascript:", "mailto:")):
+        return ""
+    return urljoin(base, href)
+
+
+def parse_html(html: str) -> _PageParser:
+    parser = _PageParser()
+    parser.feed(html or "")
+    parser.close()
+    return parser
+
+
+def _visible_text(pages: dict[str, str]) -> str:
+    chunks: list[str] = []
+    for html in pages.values():
+        parsed = parse_html(html)
+        chunks.append(" ".join(parsed.title_parts))
+        chunks.extend(content for _name, _prop, content in parsed.metas)
+        chunks.extend(parsed.paragraphs)
+    return " ".join(chunks)
+
+
+def _grounded(value: str, corpus: str) -> bool:
+    cleaned = " ".join((value or "").split())
+    if not cleaned:
+        return False
+    return cleaned.lower() in " ".join(corpus.split()).lower()
+
+
+def discover_urls(home: str, html: str) -> list[str]:
+    """Homepage plus one about page and one pricing page, same host only."""
+    parsed = parse_html(html)
+    about = ""
+    pricing = ""
+    for href in parsed.hrefs:
+        absolute = _abs(home, href)
+        if not absolute or not _same_host(absolute, home):
+            continue
+        path = urlparse(absolute).path.lower()
+        if not about and any(token in path for token in ("/about", "/company")):
+            about = absolute
+        if not pricing and any(token in path for token in ("/pricing", "/plans", "/price")):
+            pricing = absolute
+    origin = f"{urlparse(home).scheme}://{urlparse(home).netloc}"
+    if not about:
+        about = origin + "/about"
+    if not pricing:
+        pricing = origin + "/pricing"
+    urls = [home]
+    for extra in (about, pricing):
+        if extra not in urls:
+            urls.append(extra)
+    return urls[:3]
+
+
+def _emails(parsed: _PageParser) -> str:
+    found: list[str] = []
+    for href in parsed.hrefs:
+        if href.startswith("mailto:"):
+            found.append(href.split(":", 1)[1].split("?")[0])
+    blob = " ".join(parsed.paragraphs)
+    found.extend(_EMAIL.findall(blob))
+    for email in found:
+        if email and not _SKIP_EMAIL.search(email):
+            return email.strip()
+    return ""
+
+
+def _social(pages: list[_PageParser], home: str) -> dict[str, str]:
+    social = {"x": "", "linkedin": ""}
+    for parsed in pages:
+        for href in parsed.hrefs:
+            absolute = _abs(home, href)
+            lowered = absolute.lower()
+            if not social["x"] and ("twitter.com/" in lowered or "x.com/" in lowered):
+                social["x"] = absolute
+            if not social["linkedin"] and "linkedin.com/" in lowered:
+                social["linkedin"] = absolute
+    return social
+
+
+def _logo(parsed: _PageParser, home: str) -> str:
+    image = _meta(parsed, prop="og:image")
+    if image:
+        return _abs(home, image)
+    for rel, href in parsed.links:
+        rel_name = rel.lower()
+        if "apple-touch-icon" in rel_name or rel_name == "icon":
+            return _abs(home, href)
+    return ""
+
+
+def _screenshots(parsed: _PageParser, home: str, logo: str) -> list[str]:
+    shots: list[str] = []
+    for src, alt in parsed.images:
+        absolute = _abs(home, src)
+        blob = f"{absolute} {alt}".lower()
+        if not absolute or absolute == logo:
+            continue
+        if any(token in blob for token in ("screenshot", "screen-shot", "product-shot")):
+            shots.append(absolute)
+    return shots[:3]
+
+
+def _pricing_sentence(parsed: _PageParser | None) -> str:
+    if parsed is None:
+        return ""
+    for paragraph in parsed.paragraphs:
+        if "$" in paragraph or re.search(r"\bfree\b", paragraph, re.I):
+            return _clip(paragraph, 240)
+    return ""
+
+
+def extract_intake(home: str, pages: dict[str, str]) -> dict:
+    """Pull only strings that appear on the fetched pages."""
+    home_html = pages.get(home, "")
+    home_page = parse_html(home_html)
+    ordered = [parse_html(html) for html in pages.values()]
+    title = " ".join(home_page.title_parts).strip()
+    og_title = _meta(home_page, prop="og:title")
+    name = og_title or title.split("|")[0].split("–")[0].split("—")[0].strip()
+    description = _meta(home_page, name="description") or _meta(home_page, prop="og:description")
+    paragraphs = [part for part in home_page.paragraphs if not part.startswith("mailto:") and len(part) > 40]
+    for parsed in ordered:
+        paragraphs.extend(part for part in parsed.paragraphs if not part.startswith("mailto:") and len(part) > 40)
+    long_text = max(paragraphs, key=len) if paragraphs else ""
+    keywords = _meta(home_page, name="keywords")
+    corpus = _visible_text(pages)
+    tag_corpus = " ".join([description, title, og_title, *paragraphs])
+    tags = []
+    for tag in re.split(r"[,|]", keywords):
+        cleaned = tag.strip()
+        if cleaned and _grounded(cleaned, tag_corpus):
+            tags.append(cleaned)
+    pricing_html = ""
+    for url, html in pages.items():
+        if url != home and any(token in urlparse(url).path.lower() for token in ("pricing", "plans", "price")):
+            pricing_html = html
+            break
+    logo = _logo(home_page, home)
+    return {
+        "draft": True,
+        "product_name": name if _grounded(name, corpus) or name == og_title else "",
+        "website": home,
+        "one_line": _clip(description, ONE_LINE_LIMIT) if _grounded(description, corpus) else "",
+        "description_short": _clip(description or long_text, SHORT_LIMIT) if _grounded(description or long_text, corpus) else "",
+        "description_long": _clip(long_text, LONG_LIMIT) if _grounded(long_text, corpus) else "",
+        "category": "",
+        "tags": tags[:8],
+        "pricing_summary": _pricing_sentence(parse_html(pricing_html) if pricing_html else None),
+        "logo_url": logo,
+        "screenshot_urls": _screenshots(home_page, home, logo),
+        "maker_name": "",
+        "maker_role": "",
+        "contact_email": _emails(home_page),
+        "business_phone": "",
+        "business_address": {"street": "", "city": "", "zip": ""},
+        "social": _social(ordered, home),
+        "allowed_categories_for_listing": [],
+        "exclude_niches": [],
+        "do_not_say": [],
+        "paid_mode": False,
+    }
+
+
+def apply_model_suggestions(intake: dict, suggestion: dict, corpus: str) -> dict:
+    """Keep a model field only when that exact text is already on the site."""
+    text_keys = (
+        "product_name",
+        "one_line",
+        "description_short",
+        "description_long",
+        "pricing_summary",
+        "contact_email",
+        "category",
+    )
+    merged = dict(intake)
+    for key in text_keys:
+        value = suggestion.get(key)
+        if not isinstance(value, str):
+            continue
+        clipped = value.strip()
+        if key == "one_line":
+            clipped = _clip(clipped, ONE_LINE_LIMIT)
+        elif key == "description_short":
+            clipped = _clip(clipped, SHORT_LIMIT)
+        elif key == "description_long":
+            clipped = _clip(clipped, LONG_LIMIT)
+        elif key == "pricing_summary":
+            clipped = _clip(clipped, 240)
+        if _grounded(clipped, corpus):
+            merged[key] = clipped
+    tags = suggestion.get("tags")
+    if isinstance(tags, list):
+        kept = []
+        for tag in tags:
+            if isinstance(tag, str) and _grounded(tag.strip(), corpus):
+                kept.append(tag.strip())
+        if kept:
+            merged["tags"] = kept[:8]
+    merged["draft"] = True
+    return merged
+
+
+def fetch_pages(home: str, getter) -> dict[str, str]:
+    """getter(url) -> HTML. Missing extra pages are skipped."""
+    home_html = getter(home)
+    pages = {home: home_html}
+    for url in discover_urls(home, home_html):
+        if url in pages:
+            continue
+        try:
+            pages[url] = getter(url)
+        except Exception:
+            continue
+    return pages
+
+
+def draft_intake(home: str, getter, model=None) -> dict:
+    pages = fetch_pages(home, getter)
+    intake = extract_intake(home, pages)
+    if model is not None:
+        intake = apply_model_suggestions(intake, model(_visible_text(pages)) or {}, _visible_text(pages))
+    intake["draft"] = True
+    intake["website"] = home
+    return intake
+
+
+def _quote(value: str) -> str:
+    if value == "":
+        return ""
+    if re.search(r"[:#\n\"']", value) or value.lower() in {"true", "false", "null", "yes", "no"}:
+        return json.dumps(value)
+    return value
+
+
+def _line(name: str, value: str, todo: str) -> str:
+    if not value:
+        return f"{name}: # TODO {todo}"
+    return f"{name}: {_quote(value)}"
+
+
+def render_yaml(intake: dict) -> str:
+    tags = intake.get("tags") or []
+    shots = intake.get("screenshot_urls") or []
+    social = intake.get("social") or {}
+    address = intake.get("business_address") or {}
+    lines = [
+        "# DRAFT. Review every line, then set draft to false before a live run.",
+        "# Blank fields were not on the site. Do not fill them with a guess.",
+        "draft: true",
+        _line("product_name", intake.get("product_name") or "", "product name from the site"),
+        _line("website", intake.get("website") or "", "canonical site URL"),
+        _line("one_line", intake.get("one_line") or "", "one sentence, max 100 characters"),
+        _line("description_short", intake.get("description_short") or "", "max 160 characters"),
+        _line("description_long", intake.get("description_long") or "", "max 500 characters, from the site"),
+        _line("category", intake.get("category") or "", "category only if the site states one"),
+    ]
+    if tags:
+        lines.append("tags:")
+        lines.extend(f"  - {_quote(tag)}" for tag in tags)
+    else:
+        lines.append("tags: [] # TODO tags the site itself uses")
+    lines.append(_line("pricing_summary", intake.get("pricing_summary") or "", "price sentence from the pricing page"))
+    lines.append(_line("logo_url", intake.get("logo_url") or "", "logo URL"))
+    if shots:
+        lines.append("screenshot_urls:")
+        lines.extend(f"  - {_quote(url)}" for url in shots)
+    else:
+        lines.append("screenshot_urls: [] # TODO screenshot URLs if the site shows them")
+    lines.append(_line("maker_name", intake.get("maker_name") or "", "maker name"))
+    lines.append(_line("maker_role", intake.get("maker_role") or "", "maker role"))
+    lines.append(_line("contact_email", intake.get("contact_email") or "", "public contact email, or your dedicated inbox"))
+    lines.append(_line("business_phone", intake.get("business_phone") or "", "optional business phone"))
+    lines.append("business_address:")
+    lines.append(_line("  street", address.get("street") or "", "street"))
+    lines.append(_line("  city", address.get("city") or "", "city"))
+    lines.append(_line("  zip", address.get("zip") or "", "ZIP"))
+    lines.append("social:")
+    lines.append(_line("  x", social.get("x") or "", "X or Twitter URL"))
+    lines.append(_line("  linkedin", social.get("linkedin") or "", "LinkedIn URL"))
+    lines.append("allowed_categories_for_listing: [] # TODO niches this product may join")
+    lines.append("exclude_niches: []")
+    lines.append("do_not_say: [] # TODO claims you cannot support")
+    lines.append("paid_mode: false")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _model_from_env(corpus_builder):
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        return None
+    from client import parse_model_json, post_chat
+
+    model = os.environ.get("OPENROUTER_MODEL", "qwen/qwen3.7-flash")
+
+    def suggest(_corpus: str) -> dict:
+        content = post_chat(
+            key,
+            model,
+            [
+                {
+                    "role": "system",
+                    "content": (
+                        "Copy facts from the site text into JSON. "
+                        "Do not add a fact that is not in the text. "
+                        "Keys: product_name, one_line, description_short, description_long, "
+                        "tags, pricing_summary, contact_email, category. "
+                        "one_line max 100 characters, description_short max 160, description_long max 500."
+                    ),
+                },
+                {"role": "user", "content": _corpus[:12000]},
+            ],
+        )
+        try:
+            loaded = parse_model_json(content)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return {}
+        return loaded if isinstance(loaded, dict) else {}
+
+    return suggest
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Draft an intake YAML from a product website.")
+    parser.add_argument("url")
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    home = args.url.strip()
+    if not home.startswith(("http://", "https://")):
+        raise SystemExit("Pass a full http or https URL.")
+
+    def getter(url: str) -> str:
+        import urllib.request
+
+        request = urllib.request.Request(url, headers={"User-Agent": "directory-submission-skill/1.0"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.read().decode("utf-8", errors="replace")
+
+    intake = draft_intake(home, getter, model=_model_from_env(None))
+    path = Path(args.out)
+    path.write_text(render_yaml(intake), encoding="utf-8")
+    print(f"Wrote {path}")
+    print("This is a draft. Review every line and set draft: false before a live run.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

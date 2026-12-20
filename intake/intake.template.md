@@ -1,0 +1,44 @@
+# Intake
+
+One file per product. The runner copies these fields and does not invent the rest.
+
+```yaml
+product_name:
+website: https://
+one_line: # max 100 characters, no hype
+description_short: # max 160 characters
+description_long: # optional. 500+ characters when you have them. The runner never pads or invents copy.
+long_description_500: # optional alias for a directory that requires 500+ characters. Same rule: never pad.
+category:
+categories: [] # optional labels used to pick a Categories control
+tags: []
+platforms: [] # optional labels used to pick a Platforms control, such as Web or iOS
+# Niches the product may be listed in. Broad: general, startup-launch, consumer-apps, saas.
+# Specific niches (seo, mcp, ai-tools, newsletter, dev-tools, sports, outdoors, local, pm)
+# are used only when listed here or named in category.
+allowed_categories_for_listing: []
+exclude_niches: []
+pricing_summary: # free tier and starting price, in your own words
+logo_url:
+screenshot_urls: []
+maker_name:
+maker_role:
+contact_email: # the dedicated inbox, not a personal mailbox
+business_phone: # optional. Without it, directories that require a phone sort last.
+business_address: # optional street, city, and ZIP. Without it, address directories sort last.
+  street:
+  city:
+  zip:
+social:
+  x:
+  linkedin:
+do_not_say: [] # claims you cannot support
+paid_mode: false
+# Default Chrome workflow uses the founder's signed-in session, including Google.
+# signup_path is for the optional headless runner. email creates a directory password.
+# email+google also clicks Sign in with Google in --browser-profile. GitHub and other providers stay off.
+signup_path: off # off | email | email+google
+signup_email: # defaults to contact_email. Say whose inbox this is with signup_inbox.
+signup_inbox: agent # agent uses IMAP when configured. user goes to needs-human without IMAP.
+google_account: # the Google account already signed in to the browser profile
+```
