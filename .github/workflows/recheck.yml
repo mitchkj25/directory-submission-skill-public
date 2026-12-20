@@ -1,0 +1,35 @@
+name: Weekly directory URL check
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install requirements
+        run: python -m pip install -r requirements.txt
+      - name: Check every submit URL
+        run: python directories/recheck_urls.py
+      - name: Lint the list
+        run: python directories/lint_directories.py
+      - name: Commit the results
+        run: |
+          if git diff --quiet -- directories/directories.csv; then
+            echo "No change."
+            exit 0
+          fi
+          git config user.name "directory-recheck"
+          git config user.email "actions@users.noreply.github.com"
+          git add directories/directories.csv
+          git commit -m "Weekly submit URL check"
+          git push

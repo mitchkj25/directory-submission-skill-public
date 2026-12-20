@@ -47,6 +47,13 @@ COLUMNS = [
     "notes",
     "source_url",
     "hidden_ai_instructions",
+    "ai_cited_prompts",
+    "ai_citations",
+    "ai_cited_engines",
+    "ai_citations_source",
+    "ai_citations_checked_on",
+    "url_status",
+    "url_checked_on",
 ]
 LOGIN_PARTS = ("/login", "/signin", "/sign-in", "/auth", "/pricing", "/checkout", "/wp-login")
 CATEGORY_NICHE = {

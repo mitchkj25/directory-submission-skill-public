@@ -32,6 +32,15 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 | notes | text | Generic facts: free path, badge, captcha, sign-in, and whether a page has included text addressed to an AI. |
 | source_url | URL or blank | Same public page as `submit_url` when one is known. |
 | hidden_ai_instructions | yes or blank | `yes` only when a fetched page, or an earlier check, contained text telling an AI what to do. Blank means not recorded. |
+| ai_cited_prompts | whole number or blank | How many different tracked prompts had an AI answer that cited a page on this site. `queue_cli.py` ranks by this first after the free path. Blank means not measured. |
+| ai_citations | whole number or blank | Total citations of this site across those answers. One prompt can cite a site many times, so prefer `ai_cited_prompts`. |
+| ai_cited_engines | whole number or blank | How many AI engines cited this site. |
+| ai_citations_source | text or blank | Where the counts came from. `whywontai-ai-answers` means Why Won't AI prompt runs: 27,384 answers from 10 AI engines, 2026-11-04 to 2026-12-20. Those prompts are the tracked prompts of Why Won't AI users, so the sample leans to software and AI tools. A cited page can be a listing, a review, or an article on that site. |
+| ai_citations_checked_on | YYYY-MM-DD or blank | The date of the count. |
+| url_status | HTTP code, timeout, dns, tls, error, or blank | What the submit URL answered at the weekly check. 403 and 429 often mean a bot wall, not a dead page. Only 404 and 410 mean the page is gone. |
+| url_checked_on | YYYY-MM-DD or blank | The date of the weekly check. |
+
+Rows on google.com, apple.com, bing.com, and dodopayments.com keep the `ai_*` columns blank. Those domains host far more than the directory, so a count would not describe the directory.
 
 Names that never matched a domain are listed in `unresolved.csv` and are not given a guessed host. Regenerate both files from the public list with `python3 directories/sync_from_site.py`. That script reads the detail pages on https://whywontai.com/free-directories and does not change the website.
 

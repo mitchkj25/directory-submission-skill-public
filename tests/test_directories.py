@@ -27,6 +27,13 @@ COLUMNS = [
     "notes",
     "source_url",
     "hidden_ai_instructions",
+    "ai_cited_prompts",
+    "ai_citations",
+    "ai_cited_engines",
+    "ai_citations_source",
+    "ai_citations_checked_on",
+    "url_status",
+    "url_checked_on",
 ]
 EMAIL = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 PHONE = re.compile(

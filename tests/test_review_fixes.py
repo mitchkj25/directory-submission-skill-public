@@ -159,3 +159,39 @@ def test_directory_csv_passes_lint():
     rows = queue_cli.load_directories(queue_cli.DEFAULT_DIRECTORIES)
     errors, _ = lint_directories.lint(rows)
     assert errors == []
+
+
+def test_rank_puts_ai_cited_directories_first():
+    rows = [
+        {"name": "Low", "domain": "low.test", "free_path": "yes", "ai_cited_prompts": "0", "dr": "80"},
+        {"name": "High", "domain": "high.test", "free_path": "yes", "ai_cited_prompts": "12", "dr": "10"},
+        {"name": "Blank", "domain": "blank.test", "free_path": "yes", "ai_cited_prompts": "", "dr": "90"},
+    ]
+    assert [row["name"] for row in queue_cli.rank_rows(rows)] == ["High", "Low", "Blank"]
+
+
+def test_apply_ai_citations_sets_zero_and_blank():
+    sys.path.insert(0, str(ROOT / "directories"))
+    import apply_ai_citations
+
+    rows = [{"domain": "g2.com"}, {"domain": "app.10words.io"}, {"domain": "business.google.com"}]
+    apply_ai_citations.apply(rows, [{"root": "g2.com", "citations": 5, "prompts": 2, "engines": 1}], "test", "2026-12-20")
+    assert rows[0]["ai_cited_prompts"] == "2"
+    assert rows[1]["ai_cited_prompts"] == "0"
+    assert rows[2]["ai_cited_prompts"] == ""
+
+
+def test_recheck_records_status_without_network():
+    sys.path.insert(0, str(ROOT / "directories"))
+    import recheck_urls
+
+    rows = [{"domain": "a.test", "submit_url": "https://a.test/s"}, {"domain": "b.test", "submit_url": ""}]
+    summary = recheck_urls.recheck(rows, checker=lambda url: "404", today="2026-12-21")
+    assert rows[0]["url_status"] == "404" and rows[0]["url_checked_on"] == "2026-12-21"
+    assert "url_status" not in rows[1]
+    assert summary == {"404": 1}
+
+
+def test_next_warns_on_gone_submit_page():
+    text = queue_cli.format_next_text([{"name": "Gone", "url_status": "404", "url_checked_on": "2026-12-21"}], 0)
+    assert "answered 404 on 2026-12-21" in text

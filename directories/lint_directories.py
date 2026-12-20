@@ -34,7 +34,9 @@ ALLOWED = {
 }
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 URL = re.compile(r"^https?://", re.I)
-DATE_FIELDS = ("link_type_checked_on", "dr_checked_on", "last_checked_on")
+DATE_FIELDS = ("link_type_checked_on", "dr_checked_on", "last_checked_on", "ai_citations_checked_on", "url_checked_on")
+INT_FIELDS = ("ai_cited_prompts", "ai_citations", "ai_cited_engines")
+URL_STATUS = re.compile(r"^(?:\d{3}|timeout|dns|tls|error)?$")
 
 
 def site_key(domain: str) -> str:
@@ -72,6 +74,17 @@ def lint(rows: list[dict[str, str]]) -> tuple[list[str], list[str]]:
             value = (row.get(field) or "").strip()
             if value and not URL.match(value):
                 errors.append(f"{where}: {field} is not an http or https URL")
+        for field in INT_FIELDS:
+            value = (row.get(field) or "").strip()
+            if value and not value.isdigit():
+                errors.append(f"{where}: {field}={value!r} is not a whole number")
+        if (row.get("ai_cited_prompts") or "").strip() and not (row.get("ai_citations_source") or "").strip():
+            errors.append(f"{where}: ai counts need ai_citations_source and ai_citations_checked_on")
+        status = (row.get("url_status") or "").strip()
+        if not URL_STATUS.match(status):
+            errors.append(f"{where}: url_status={status!r} is not a code or timeout, dns, tls, error")
+        if status in {"404", "410"}:
+            warnings.append(f"{where}: submit_url answered {status}. Find the new submit page.")
         if (row.get("link_type_seen") or "").strip() and not (row.get("link_type_checked_on") or "").strip():
             errors.append(f"{where}: link_type_seen needs link_type_checked_on")
         dr = (row.get("dr") or "").strip()
