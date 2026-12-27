@@ -111,7 +111,7 @@ python3 queue_cli.py init --intake intake.yml --out runs/your-product/
 
 General and startup-launch directories stay eligible unless `exclude_niches` names them. A niche on the product adds those directories. It does not remove the general ones.
 
-`init` puts the directories that AI answers cite most at the front of the queue (`ai_cited_prompts`, then DR). It leaves out a directory whose submit page was gone at the weekly check (`url_status` 404, 410, or dns).
+`init` puts the directories that AI answers cite most at the front of the queue (`ai_cited_prompts`, then DR). Directories with a known CAPTCHA come after the others. It leaves out a directory whose submit page was gone at the weekly check (`url_status` 404, 410, or dns).
 
 Re-read the live submit page before trusting the CSV row. Free paths go stale.
 
@@ -123,6 +123,8 @@ python3 queue_cli.py next --run runs/your-product/ --n 15 --json
 ```
 
 `next` prints the next pending directories: name, submit URL, category, pricing, badge requirement, account type, captcha, and notes. Those rows stay pending until you record them. Calling `next` again returns the same batch. Work through that batch in the signed-in Chrome session. Default batch size is 15.
+
+A batch never mixes directories with a known CAPTCHA and the others, so a batch can hold fewer than 15 rows. When `next` prints `CAPTCHA batch`, tell the user first, so the user can clear those checks in one session. "Unknown" can still show a CAPTCHA on the live page. Hand it off as usual.
 
 For each directory, search the directory for the product name and the website, and check the signed-in account's existing submissions, before filling a form. If a public listing is already live, open it and record `live` with reason `already listed before this run`. If the account already has a submission in review or in a queue, record `submitted` with reason `already submitted before this run`. Do not submit a duplicate.
 

@@ -19,7 +19,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 | badge_required | yes, no, or blank | `no` includes "optional". |
 | reciprocal_required | yes, no, or blank | A required link back is treated like a required badge. |
 | account_type | none, email, password, oauth, or blank | `oauth` means Google, GitHub, or another social sign-in. On the default Chrome path, any sign-in is allowed: the agent brings the tab to the front, the founder signs in, and the agent finishes the submission. The optional headless runner skips oauth unless its intake opts in. |
-| captcha | none, arithmetic, turnstile, recaptcha, or blank | A Cloudflare or other bot check is described in `notes` when it is not one of these widgets. |
+| captcha | none, arithmetic, turnstile, recaptcha, hcaptcha, or blank | What a person or an agent read on the live form. A Cloudflare or other bot check is described in `notes` when it is not one of these widgets. |
 | email_verification | none, code, link, or blank | Code means a short numeric code. Link means a confirmation URL. |
 | link_type_seen | dofollow, nofollow, mixed, none, unknown, or blank | Filled only when the `rel` attribute was read on a live listing link. `noopener` or `noreferrer` alone counts as dofollow. `nofollow`, `ugc`, or `sponsored` counts as nofollow. Blank means it was not measured. |
 | link_type_checked_on | YYYY-MM-DD or blank | The date that `rel` read happened. Required when `link_type_seen` is set. |
@@ -39,6 +39,7 @@ https://whywontai.com/?utm_source=github&utm_medium=oss&utm_campaign=dir-skill&u
 | ai_citations_checked_on | YYYY-MM-DD or blank | The date of the count. |
 | url_status | HTTP code, timeout, dns, tls, error, or blank | What the submit URL answered at the weekly check. 403 and 429 often mean a bot wall, not a dead page. Only 404 and 410 mean the page is gone. |
 | url_checked_on | YYYY-MM-DD or blank | The date of the weekly check. |
+| captcha_scan | not-seen, turnstile, recaptcha, recaptcha-v3, hcaptcha, or blank | The CAPTCHA widget that the weekly check found in the HTML of the submit page. `not-seen` is not proof that there is none: a form behind a sign-in or built with JavaScript can still show one. `recaptcha-v3` normally has no user step. Blank means the page was not read. `queue_cli.py` uses this only when `captcha` is blank. |
 
 Rows on google.com, apple.com, bing.com, and dodopayments.com keep the `ai_*` columns blank. Those domains host far more than the directory, so a count would not describe the directory.
 

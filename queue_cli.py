@@ -304,11 +304,28 @@ def is_deferred(row: dict[str, str], intake: dict[str, Any] | None = None) -> bo
     return False
 
 
+CAPTCHA_WIDGETS = {"turnstile", "recaptcha", "hcaptcha"}
+
+
+def known_captcha(row: dict[str, Any]) -> str:
+    """The value a person read, else the widget that the weekly check found."""
+    return ((row.get("captcha") or "").strip() or (row.get("captcha_scan") or "").strip()).lower()
+
+
+def needs_captcha(row: dict[str, Any]) -> bool:
+    """True when the user must clear a CAPTCHA. Unknown is False, so an unread row keeps its rank."""
+    if (row.get("captcha") or "").strip().lower() in {"none", "arithmetic"}:
+        return False
+    notes = (row.get("notes") or "").lower()
+    return known_captcha(row) in CAPTCHA_WIDGETS or "turnstile" in notes or "recaptcha" in notes
+
+
 def rank_rows(rows: list[dict[str, str]], intake: dict[str, Any] | None = None) -> list[dict[str, str]]:
     return sorted(
         rows,
         key=lambda row: (
             1 if is_deferred(row, intake) else 0,
+            1 if needs_captcha(row) else 0,
             0 if (row.get("free_path") or "").strip().lower() in {"yes", "queue"} else 1,
             -_int_value(row, "ai_cited_prompts"),
             -_int_value(row, "ai_cited_engines"),
@@ -372,7 +389,7 @@ def skip_reason_for_init(
     return ""
 
 
-def queue_item(row: dict[str, str]) -> dict[str, str]:
+def queue_item(row: dict[str, str], intake: dict[str, Any] | None = None) -> dict[str, str]:
     return {
         "name": (row.get("name") or "").strip(),
         "domain": (row.get("domain") or "").strip().lower().removeprefix("www."),
@@ -383,6 +400,8 @@ def queue_item(row: dict[str, str]) -> dict[str, str]:
         "badge_required": "yes" if row_requires_badge(row) else (row.get("badge_required") or "no"),
         "account_type": (row.get("account_type") or "").strip(),
         "captcha": (row.get("captcha") or "").strip(),
+        "captcha_scan": (row.get("captcha_scan") or "").strip(),
+        "deferred": "yes" if is_deferred(row, intake) else "",
         "notes": (row.get("notes") or "").strip(),
         "typical_wait": (row.get("typical_wait") or "").strip(),
         "ai_cited_prompts": (row.get("ai_cited_prompts") or "").strip(),
@@ -608,7 +627,7 @@ def init_queue(
         "skip_badges": skip_badges,
         "intake": str(intake_path) if intake_path else "",
         "directories": str(directories),
-        "items": [queue_item(row) for row in ranked],
+        "items": [queue_item(row, intake) for row in ranked],
         "excluded": excluded,
     }
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -624,13 +643,37 @@ def pending_items(queue: dict[str, Any]) -> list[dict[str, Any]]:
 def next_batch(queue: dict[str, Any], count: int) -> list[dict[str, Any]]:
     if count < 1:
         raise QueueError("--n must be at least 1")
-    return pending_items(queue)[:count]
+    pending = sorted(
+        pending_items(queue),
+        key=lambda item: (item.get("deferred") == "yes", needs_captcha(item)),
+    )
+    if not pending:
+        return []
+    # Do not mix: the user clears the CAPTCHA directories together, in their own batch.
+    group = needs_captcha(pending[0])
+    batch = []
+    for item in pending[:count]:
+        if needs_captcha(item) != group:
+            break
+        batch.append(item)
+    return batch
+
+
+def captcha_label(item: dict[str, Any]) -> str:
+    if (item.get("captcha") or "").strip():
+        return item["captcha"].strip()
+    scan = (item.get("captcha_scan") or "").strip()
+    if scan == "not-seen":
+        return "unknown (none seen in the page HTML)"
+    return f"{scan} (seen in the page HTML)" if scan else "unknown"
 
 
 def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
     if not batch:
         return "No pending directories."
     lines = [f"Next {len(batch)} pending director{'y' if len(batch) == 1 else 'ies'} ({remaining_after} remaining after this batch)", ""]
+    if all(needs_captcha(item) for item in batch):
+        lines[1:] = ["CAPTCHA batch: tell the user to stay at the browser. The user clears each check, then you finish the submission.", ""]
     for index, item in enumerate(batch, start=1):
         lines.extend(
             [
@@ -641,7 +684,7 @@ def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
                 f"   pricing: {item.get('pricing') or ''}",
                 f"   badge: {item.get('badge_required') or 'no'}",
                 f"   account: {item.get('account_type') or 'unknown'}",
-                f"   captcha: {item.get('captcha') or 'unknown'}",
+                f"   captcha: {captcha_label(item)}",
                 f"   notes: {item.get('notes') or ''}",
                 f"   stated wait: {item.get('typical_wait') or 'not recorded'}",
                 f"   AI answers citing this site: {item.get('ai_cited_prompts') or 'not measured'} prompts",
@@ -649,8 +692,7 @@ def format_next_text(batch: list[dict[str, Any]], remaining_after: int) -> str:
             ]
         )
         captcha = (item.get("captcha") or "").strip().lower()
-        notes = (item.get("notes") or "").lower()
-        if captcha in {"turnstile", "recaptcha"} or "turnstile" in notes or "recaptcha" in notes:
+        if needs_captcha(item):
             lines.append("   action: CAPTCHA or Turnstile. Bring the tab up for the user, wait until it is done, then finish the submission.")
         elif captcha == "arithmetic":
             lines.append("   action: a plain sum of two small numbers on the page may be answered. Hand an image captcha to the user, then continue.")

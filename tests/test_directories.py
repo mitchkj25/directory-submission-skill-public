@@ -34,6 +34,7 @@ COLUMNS = [
     "ai_citations_checked_on",
     "url_status",
     "url_checked_on",
+    "captcha_scan",
 ]
 EMAIL = re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 PHONE = re.compile(

@@ -93,7 +93,8 @@ Tests do not submit to live directories. Queue tests use a local CSV fixture. Mo
 ## How the list stays useful
 
 - **Ranked by AI citations.** Each row counts how many different prompts had an AI answer that cited that directory, from 27,384 Why Won't AI answers across 10 AI engines. The queue starts with the directories that AI answers actually cite.
-- **Checked every week.** A GitHub Action opens every submit URL each Monday and records the answer. Dead pages drop out of new queues.
+- **Checked every week.** A GitHub Action opens every submit URL each Monday and records the answer. Dead pages drop out of new queues. It also records a CAPTCHA widget when the page HTML shows one.
+- **CAPTCHA directories grouped.** Directories with a known CAPTCHA come last, in their own batch, so you clear those checks in one session. The skill does not solve them.
 - **Fed by runs.** `queue_cli.py export-updates` writes what a run learned. Send it back as an issue.
 
 ## What you get

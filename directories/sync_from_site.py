@@ -54,6 +54,7 @@ COLUMNS = [
     "ai_citations_checked_on",
     "url_status",
     "url_checked_on",
+    "captcha_scan",
 ]
 LOGIN_PARTS = ("/login", "/signin", "/sign-in", "/auth", "/pricing", "/checkout", "/wp-login")
 CATEGORY_NICHE = {
